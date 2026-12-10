@@ -291,7 +291,7 @@ export default function Page() {
                       <thead><tr><th>Group</th><th>Wallets</th><th>Share</th></tr></thead>
                       <tbody>{res.holders.groups.map((g, i) => (
                         <tr key={i}>
-                          <td>{{ funder: "Same funder", bundle: "Same block", early: "First 3 blocks", fresh: "Wallets under 7 days" }[g.kind]}{g.kind === "funder" && <> · <a href={`https://solscan.io/account/${g.key}`} target="_blank" rel="noreferrer">{g.key.slice(0, 4)}…{g.key.slice(-4)}</a>{g.busy ? " (busy wallet)" : ""}</>}</td>
+                          <td>{{ funder: "Same funder", funder2: "Same funder, 2 steps back", bundle: g.jito ? "Same block (Jito bundle)" : "Same block", early: "First 3 blocks", fresh: "Wallets under 7 days" }[g.kind]}{g.kind === "funder" && <> · <a href={`https://solscan.io/account/${g.key}`} target="_blank" rel="noreferrer">{g.key.slice(0, 4)}…{g.key.slice(-4)}</a>{g.busy ? " (busy wallet)" : ""}</>}</td>
                           <td className="mono">{g.wallets.map((w) => <a key={w.owner} href={`https://solscan.io/account/${w.owner}`} target="_blank" rel="noreferrer">{w.owner.slice(0, 4)}…{w.owner.slice(-4)} </a>)}</td>
                           <td className="mono">{g.pct.toFixed(1)}%</td>
                         </tr>
