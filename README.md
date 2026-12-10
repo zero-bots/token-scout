@@ -2,7 +2,7 @@
 
 **Is this Solana token safe to touch?** Paste a token mint or a ticker. An agent gathers CoinGecko market and onchain data, reads the token's mint account on Solana, applies fixed risk rules and writes a short memo in which **every number links to the data behind it**.
 
-Live app: https://token-scout-zerobots.vercel.app · Demo video (1:57): https://youtu.be/5dXPaSeeBzc · Built for the Superteam × CoinGecko *Long Tail* hackathon, AI Agents track.
+Live app: https://scout.zerobots.network · Demo video (1:57): https://youtu.be/5dXPaSeeBzc · Built for the Superteam × CoinGecko *Long Tail* hackathon, AI Agents track.
 
 ![Token Scout result](docs/result.png)
 
