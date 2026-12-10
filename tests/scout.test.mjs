@@ -91,7 +91,7 @@ test("watch diff flags drops, new authorities and new serious risks", () => {
 });
 
 test("rules leave a clean token alone", () => {
-  const F = { mintAuth: { id: "F1", raw: null }, freezeAuth: { id: "F2", raw: null }, liq: { id: "F3", raw: 5e6, value: "$5M" }, top10: { id: "F4", raw: 20, value: "20%" }, poolAge: { id: "F5", raw: 400 } };
+  const F = { price: { id: "F6", raw: 1, value: "$1.00" }, mintAuth: { id: "F1", raw: null }, freezeAuth: { id: "F2", raw: null }, liq: { id: "F3", raw: 5e6, value: "$5M" }, top10: { id: "F4", raw: 20, value: "20%" }, poolAge: { id: "F5", raw: 400 } };
   const f = riskFlags(F);
   assert.deepEqual(f.map((x) => x.code), ["authorities_revoked"]);
   assert.equal(verdict(f).level, "ok");
