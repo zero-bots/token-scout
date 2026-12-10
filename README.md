@@ -54,13 +54,31 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 - **Token metadata**: the Metaplex metadata account (PDA derived in `lib/solana.js`) or the Token-2022 metadata extension shows whether name, symbol and logo can still be changed.
 - Every onchain fact links to the Solana Explorer or Solscan page it comes from.
 
-## Also checked: sell quote
+## Also checked
 
-- **Jupiter** quote API: quote a 0.05 SOL buy, then quote selling what it returns. No route back, or a large loss, is flagged. This is a quote, not a simulated transaction, so a transfer hook that blocks sells at execution time is covered only by the separate Token-2022 extension check.
+- **Selling it now (Jupiter):** quotes for selling $100, $1,000, $10,000 and the largest holder's whole bag, and a 0.05 SOL buy-then-sell round trip. These are quotes, not trades.
+- **Simulated sell:** a real Jupiter sell transaction for 1% of the largest holder's tokens, run through Solana `simulateTransaction` (nothing is signed or sent). It is only called a failure when the logs point at the token (frozen account, transfer hook, non-transferable); fee or routing errors are shown as inconclusive.
+- **Creator wallet:** from the pump.fun bonding curve, else the mint's first transaction. Shows what it holds now, how much of its launch bag it sold, and how many tokens it created in its recent transactions.
+- **Holder clusters:** same funder, same funder two steps back, same block (with a Jito tip check), first 3 blocks, wallets under 7 days old.
+- **LP:** burned / locked / in wallets for Raydium AMM v4, CPMM and PumpSwap; the unlock date for Streamflow locks (read only when the stream's escrow matches the locker account).
+- **CoinGecko onchain Pro:** holder count over 7 days, top traders by PnL. **Trades:** share made by the 3 busiest wallets (flagged only in small pools, where it is not arbitrage).
+- **Copycat:** same ticker or name as a top-250 CoinGecko coin that lives at another address.
+- **Website:** domain registration date from the registry's RDAP server; listed socials.
+- **Token-2022:** transfer fee, permanent delegate, non-transferable, default frozen accounts, transfer hook and whether its program can be upgraded.
+- **Since your last scan:** the page remembers the last result per token in your browser and lists what changed.
+- **Watchlist alerts:** re-checked every 5 minutes while the page is open; LP pulled, LP leaving a locker, creator selling and new serious risks raise alerts, also sent to Telegram via [@ZeroBotsScoutBot](https://t.me/ZeroBotsScoutBot) (`/scout <token>` works in the bot too).
+- **Scan my wallet:** read-only, lists the tokens in a Phantom wallet and scouts up to 20 of them, riskiest first. It never asks to sign anything.
+- **Memo languages:** English, Vietnamese, Spanish, Chinese, Indonesian, Korean; the same number checker applies.
+- **Share card:** `/s/<mint>` gives X and Telegram a picture of the verdict and top flags.
+- **For agents:** `GET /api/scout?q=<mint>` returns JSON, and `POST /api/mcp` is an MCP server (Streamable HTTP) with one tool, `scout_token`.
 
-## What other checkers look at, and what we skip
+## What is not built
 
-Popular Solana token checkers (RugCheck, GMGN, Birdeye security, SolSniffer, De.Fi) commonly show these; Token Scout now covers mint and freeze authority, Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable), top-holder concentration, developer holding (GeckoTerminal), honeypot flag (GeckoTerminal), LP burned / locked / unlocked, funding clusters, bundles, snipers, fresh wallets, sell route and mutable metadata. Not done: the lock end date inside Streamflow contracts (the locker is named and linked), whether the developer already sold (needs the creator's full trade history), insider networks deeper than one funding hop, and creator history across other tokens.
+- X account age and follower checks (needs a paid X API).
+- Smart-money wallet labels (needs a paid labelled dataset).
+- LP unlock dates for Raydium and Jupiter lockers, and LP split for CLMM / Whirlpool / DLMM position pools (named, not decoded).
+- Alerts when the page is closed (needs a background job and storage).
+- Full creator history: only the creator's last 100 transactions are read.
 
 ## Run it
 
@@ -70,7 +88,7 @@ cd token-scout
 npm install
 cp .env.example .env.local   # all keys optional
 npm run dev                  # http://localhost:3000
-npm test                     # 14 tests, no network needed
+npm test                     # 18 tests, no network needed
 ```
 
 | Variable | Needed? | What it does |
@@ -79,6 +97,7 @@ npm test                     # 14 tests, no network needed
 | `COINGECKO_API_PLAN` | optional | `pro` (default with a key) or `demo` |
 | `ANTHROPIC_API_KEY` | optional | Claude for the written memo; without it the rule-based memo is shown |
 | `SOLANA_RPC_URL` | recommended | your RPC (a free Helius or QuickNode URL); the public endpoint rate-limits the holder and LP checks |
+| `TELEGRAM_BOT_TOKEN` | optional | a bot from @BotFather; turns on `/api/telegram` alerts. Run `GET /api/telegram?setup=1` once after deploy |
 | `MEMO_DAILY_MAX`, `SCOUT_DAILY_MAX` | optional | daily caps (defaults 500 and 20000) |
 
 Deploy: import the repo in Vercel, add the variables you want, deploy. No database.
@@ -98,16 +117,18 @@ Deploy: import the repo in Vercel, add the variables you want, deploy. No databa
 - `lib/memo.js` memo prompt, grounding checker, retry and fallback
 - `lib/sources.js` endpoints, key switch, retrying cached fetch
 - `lib/deep.js` holder clusters, LP status, Jupiter sell quote, metadata
+- `lib/extra.js` sell impact, sell simulation, creator wallet, holder chart, top traders, wash, copycat, domain, hook program
+- `lib/telegram.js` alert bot helpers
 - `lib/solana.js` base58, account decoding, PDA derivation, Metaplex metadata
 - `lib/wallet.js` read-only wallet holdings
-- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`)
-- `tests/` Node tests with a stubbed network
+- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`, `/api/card`, `/api/mcp`, `/api/telegram`)
+- `tests/` Node tests with a stubbed network (18)
 
 ## Built during the hackathon
 
 Everything in this repository was written from 10 December 2026.
 
-**Built after first submission (10 Dec):** holder wallet clusters, LP burned/locked status, the Jupiter sell quote and the metadata check were added on 11 December 2026, after users on X asked for clustering and LP lock checks. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
+**Built after first submission (10 Dec):** holder wallet clusters, LP burned/locked status, the Jupiter sell quote and the metadata check were added on 11 December 2026, after users on X asked for clustering and LP lock checks. The same day: everything in "Also checked" above. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
 
 Data attribution: on-chain data provided by [GeckoTerminal](https://www.geckoterminal.com), data provided by [CoinGecko](https://www.coingecko.com).
 
