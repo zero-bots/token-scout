@@ -65,6 +65,7 @@ test("grounding check rejects invented numbers and missing citations", async () 
   assert.ok(!checkGrounding(`- Liquidity is ${F.liq.value}`, r).ok, "no citation");
   assert.ok(!checkGrounding(`- Liquidity is ${F.liq.value} [F99]`, r).ok, "unknown id");
   assert.ok(checkGrounding(templateMemo(r), r).ok, "template memo is grounded");
+  assert.ok(checkGrounding(`- ${F.change30.label}: ${F.change30.value} [${F.change30.id}]`, r).ok, "label wording like 30-day is allowed");
 });
 
 test("writeMemo retries once, then falls back to the template", async () => {
