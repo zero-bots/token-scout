@@ -3,7 +3,7 @@ import { templateMemo } from "../../../lib/memo.js";
 import { limiter, ipOf } from "../../../lib/limit.js";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 const allow = limiter({ perHour: 120, perDay: 600, daily: Number(process.env.SCOUT_DAILY_MAX || 20000) });
 
 export async function GET(req) {

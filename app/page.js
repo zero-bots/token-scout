@@ -157,7 +157,7 @@ export default function Page() {
         </section>
 
         {err && <p className="err" role="alert">{err}</p>}
-        {busy && !res && <div className="card loading" aria-live="polite">Running checks: price, pools, holders, trades, the mint on Solana, comparables…</div>}
+        {busy && !res && <div className="card loading" aria-live="polite">Running checks: price, pools, holders, trades, the mint on Solana, holder wallets, LP, a sell quote, comparables…</div>}
 
         {res && (
           <div className="result">
@@ -226,6 +226,26 @@ export default function Page() {
                     <tbody>{res.comparables.map((c) => <tr key={c.id}><td>{c.symbol}</td><td className="mono">{usd(c.price)}</td><td className="mono">{usd(c.mcap)}</td><td className={`mono ${c.change24 >= 0 ? "up" : "down"}`}>{c.change24 == null ? "n/a" : `${c.change24.toFixed(1)}%`}</td></tr>)}</tbody>
                   </table></div>
                   <p className="attr">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a></p>
+                </section>
+              )}
+              {(res.holders || res.lp) && (
+                <section className="card">
+                  <h3>Holder wallets and liquidity <small>onchain, Solana RPC</small></h3>
+                  {res.holders && (res.holders.groups.length ? (
+                    <div className="scroll"><table>
+                      <thead><tr><th>Group</th><th>Wallets</th><th>Share</th></tr></thead>
+                      <tbody>{res.holders.groups.map((g, i) => (
+                        <tr key={i}>
+                          <td>{{ funder: "Same funder", bundle: "Same block", early: "First 3 blocks", fresh: "Wallets under 7 days" }[g.kind]}{g.kind === "funder" && <> · <a href={`https://solscan.io/account/${g.key}`} target="_blank" rel="noreferrer">{g.key.slice(0, 4)}…{g.key.slice(-4)}</a>{g.busy ? " (busy wallet)" : ""}</>}</td>
+                          <td className="mono">{g.wallets.map((w) => <a key={w.owner} href={`https://solscan.io/account/${w.owner}`} target="_blank" rel="noreferrer">{w.owner.slice(0, 4)}…{w.owner.slice(-4)} </a>)}</td>
+                          <td className="mono">{g.pct.toFixed(1)}%</td>
+                        </tr>
+                      ))}</tbody>
+                    </table></div>
+                  ) : <p className="meta">{res.holders.checked} top holder wallets checked: no shared funder, no same-block buys.</p>)}
+                  {!res.holders && <p className="meta">Holder wallets were not checked (no holder list from the data sources).</p>}
+                  {res.lp?.kind === "lp" && <p className="meta">LP of the largest pool ({res.lp.dex}): {res.lp.burned.toFixed(1)}% burned{res.lp.holdersUnread ? `, ${res.lp.unknown.toFixed(1)}% not checked` : `, ${res.lp.locked.toFixed(1)}% locked, ${res.lp.wallet.toFixed(1)}% in wallets${res.lp.program > 0.05 ? `, ${res.lp.program.toFixed(1)}% in other programs` : ""}`}.</p>}
+                  {res.lp && res.lp.kind !== "lp" && res.lp.dex && <p className="meta">Largest pool: {res.lp.dex}{res.lp.kind === "positions" ? " (liquidity positions, no LP token to burn or lock)" : res.lp.kind === "curve" ? " (bonding curve, no LP)" : ""}.</p>}
                 </section>
               )}
               <section className="card">
