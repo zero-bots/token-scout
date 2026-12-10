@@ -42,20 +42,21 @@ export function Facts({ F, keys }) {
 /** Holder wallets as bubbles: size = share of supply; wallets with the same funder sit together around it. */
 export function BubbleMap({ wallets }) {
   if (!wallets || wallets.length < 2) return null;
-  const W = 640, H = 340, max = Math.max(...wallets.map((w) => w.pct || 0), 0.01);
+  const W = 640, max = Math.max(...wallets.map((w) => w.pct || 0), 0.01);
   const rad = (p) => 8 + 30 * Math.sqrt((p || 0) / max);
   const byF = new Map();
   for (const w of wallets) if (w.funder) byF.set(w.funder, [...(byF.get(w.funder) || []), w]);
   const groups = [...byF.entries()].filter(([, ws]) => ws.length >= 2);
   const inGroup = new Set(groups.flatMap(([, ws]) => ws.map((w) => w.owner)));
   const singles = wallets.filter((w) => !inGroup.has(w.owner));
+  const H = groups.length ? 340 : 190;
   const nodes = [], links = [], hubs = [];
   groups.forEach(([f, ws], gi) => {
     const cx = (W / (groups.length + 1)) * (gi + 1), cy = H * 0.42;
     hubs.push({ f, x: cx, y: cy });
     ws.forEach((w, i) => { const a = (i / ws.length) * Math.PI * 2; const d = 58 + rad(w.pct); nodes.push({ ...w, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d * 0.75, g: true }); links.push([cx, cy, nodes.at(-1).x, nodes.at(-1).y]); });
   });
-  singles.forEach((w, i) => { const cols = Math.max(1, singles.length); nodes.push({ ...w, x: (W / (cols + 1)) * (i + 1), y: groups.length ? H - 46 : H / 2 + (i % 2 ? 40 : -40) }); });
+  singles.forEach((w, i) => { const cols = Math.max(1, singles.length); nodes.push({ ...w, x: (W / (cols + 1)) * (i + 1), y: groups.length ? H - 46 : H / 2 + (i % 2 ? 44 : -44) }); });
   return (
     <figure className="bubbles">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${wallets.length} top holder wallets; ${groups.length} group(s) funded by one wallet`}>

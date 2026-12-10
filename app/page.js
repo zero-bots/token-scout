@@ -349,7 +349,7 @@ export default function Page() {
                   <section className="card">
                     <h3>Top holder moves, last 24h <small>Solana RPC</small></h3>
                     <Facts F={F} keys={["whaleMoves"]} />
-                    {res.extra.whales.length > 0 && <div className="scroll"><table>
+                    {res.extra.whales.length > 0 && <div className="scroll"><table className="nw">
                       <thead><tr><th>When</th><th>Wallet</th><th>Move</th><th>Amount</th><th>To</th></tr></thead>
                       <tbody>{res.extra.whales.map((w) => <tr key={w.sig}><td className="mono">{new Date(w.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td><td className="mono"><a href={`https://solscan.io/tx/${w.sig}`} target="_blank" rel="noreferrer">{short(w.wallet)}</a></td><td className={w.dir === "out" ? "down" : "up"}>{w.dir}</td><td className="mono">{w.usd != null ? usd(w.usd) : w.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })}</td><td>{w.cex ? <b>{w.cex}</b> : w.to ? short(w.to) : "–"}</td></tr>)}</tbody>
                     </table></div>}
@@ -372,9 +372,9 @@ export default function Page() {
                   ) : <p className="meta">{res.holders.checked} top holder wallets checked: no shared funder, no same-block buys.</p>)}
                   {!res.holders && <p className="meta">Holder wallets were not checked this time (no holder list, or the Solana RPC was busy).</p>}
                   {res.lp?.kind === "lp" && <p className="meta">LP of the largest pool ({res.lp.dex}): {res.lp.burned.toFixed(1)}% burned{res.lp.holdersUnread ? `, ${res.lp.unknown.toFixed(1)}% not checked` : `, ${res.lp.locked.toFixed(1)}% locked, ${res.lp.wallet.toFixed(1)}% in wallets${res.lp.program > 0.05 ? `, ${res.lp.program.toFixed(1)}% in other programs` : ""}`}.</p>}
-                  {res.extra?.lpEvents?.length > 0 && <><h4>Liquidity adds and removes</h4><div className="scroll"><table>
+                  {res.extra?.lpEvents?.length > 0 && <><h4>Liquidity adds and removes</h4><div className="scroll"><table className="nw">
                     <thead><tr><th>When</th><th>What</th><th>LP size</th><th>By</th></tr></thead>
-                    <tbody>{res.extra.lpEvents.map((e) => <tr key={e.sig}><td className="mono">{new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td><td className={e.kind === "removed" ? "down" : e.kind === "added" ? "up" : ""}>{e.kind}</td><td className="mono">{e.pctOfNow == null ? "–" : `${e.pctOfNow.toFixed(2)}% of LP now`}</td><td className="mono"><a href={`https://solscan.io/tx/${e.sig}`} target="_blank" rel="noreferrer">{short(e.by)}</a></td></tr>)}</tbody>
+                    <tbody>{res.extra.lpEvents.map((e) => <tr key={e.sig}><td className="mono">{new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td><td className={e.kind === "removed" ? "down" : e.kind === "added" ? "up" : ""}>{e.kind}</td><td className="mono">{e.pctOfNow == null ? "–" : `${e.pctOfNow.toFixed(2)}% of LP supply now`}</td><td className="mono"><a href={`https://solscan.io/tx/${e.sig}`} target="_blank" rel="noreferrer">{short(e.by)}</a></td></tr>)}</tbody>
                   </table></div></>}
                   {res.lp && res.lp.kind !== "lp" && res.lp.dex && <p className="meta">Largest pool: {res.lp.dex}{res.lp.kind === "positions" ? " (liquidity positions, no LP token to burn or lock)" : res.lp.kind === "curve" ? " (bonding curve, no LP)" : ""}.</p>}
                 </section>

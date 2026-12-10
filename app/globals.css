@@ -143,3 +143,4 @@ button:active:not(:disabled){transform:scale(.97)}
 @media print{.top,.tabs,.hero,footer,.act button,.ask,details.trace{display:none!important}body{background:#fff!important;color:#000}.card{border-color:#ccc;break-inside:avoid}}
 a.ghost.btn{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font:600 14px var(--f-body)}
 @media (max-width:760px){.navlink{display:none!important}}
+table.nw td,table.nw th{white-space:nowrap}
