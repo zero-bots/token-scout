@@ -11,10 +11,10 @@ const client = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 
 // The memo is rebuilt from a fresh server-side scout (cached 60 s), never from facts the browser sends.
 export async function POST(req) {
-  const { q } = await req.json().catch(() => ({}));
+  const { q, lang } = await req.json().catch(() => ({}));
   const r = await scout(String(q || ""));
   if (r.error) return Response.json(r, { status: 404 });
   const use = client && !allow(ipOf(req)) ? client : null;
-  const out = await writeMemo(r, use);
+  const out = await writeMemo(r, use, typeof lang === "string" ? lang.slice(0, 2) : "en");
   return Response.json({ ...out, limited: !!client && !use });
 }

@@ -5,8 +5,13 @@ import { verdict, diff } from "../lib/flags.js";
 const EXAMPLES = [["BONK", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"], ["JUP", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"], ["WIF", "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"]];
 const WATCH_KEY = "ts.watch.v1";
 const WATCH_EVERY = 5 * 60e3;
+const LAST_KEY = "ts.last.v1"; // last snapshot per mint, for "what changed since your last scan"
+const TG_KEY = "ts.tg.v1";
+const LANGS = [["en", "English"], ["vi", "Tiếng Việt"], ["es", "Español"], ["zh", "中文"], ["id", "Bahasa Indonesia"], ["ko", "한국어"]];
 const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");
 const usd = (v) => (v == null ? "n/a" : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : v >= 1 ? `$${v.toFixed(2)}` : `$${Number(v).toPrecision(3)}`);
+
+const RANK = { high: 0, medium: 1, ok: 2, x: 3 };
 
 async function getScout(q) {
   const r = await fetch(`/api/scout?q=${encodeURIComponent(q)}`);
@@ -59,12 +64,18 @@ export default function Page() {
   const [wallet, setWallet] = useState(null);
   const [scan, setScan] = useState({});
   const [theme, setTheme] = useState("dark");
+  const [changes, setChanges] = useState(null);
+  const [lang, setLang] = useState("en");
+  const [tg, setTg] = useState(null);
   const watchRef = useRef([]);
 
   useEffect(() => {
     setTheme(document.documentElement.dataset.theme || "dark");
     try { const w = JSON.parse(localStorage.getItem(WATCH_KEY) || "[]"); setWatch(w); watchRef.current = w; } catch {}
-    const q0 = new URLSearchParams(location.search).get("q");
+    try { setLang(localStorage.getItem("ts.lang") || "en"); setTg(JSON.parse(localStorage.getItem(TG_KEY) || "null")); } catch {}
+    const sp = new URLSearchParams(location.search);
+    if (sp.get("tg") && sp.get("sig")) { const t = { chat: sp.get("tg"), sig: sp.get("sig") }; try { localStorage.setItem(TG_KEY, JSON.stringify(t)); } catch {} setTg(t); }
+    const q0 = sp.get("q");
     if (q0) run(q0);
   }, []);
 
@@ -77,6 +88,8 @@ export default function Page() {
         const r = await getScout(item.mint).catch(() => null);
         if (!r || r.error) continue;
         const changes = diff(item.snapshot, r.snapshot);
+        const t = JSON.parse(localStorage.getItem(TG_KEY) || "null");
+        if (changes.length && t) fetch("/api/telegram/notify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...t, mint: item.mint, prev: item.snapshot }) }).catch(() => {});
         const next = watchRef.current.map((w) => (w.mint === item.mint ? { ...w, snapshot: r.snapshot, checked: r.snapshot.at, alerts: [...changes.map((c) => ({ ...c, at: r.snapshot.at })), ...(w.alerts || [])].slice(0, 8), verdict: verdict(r.flags) } : w));
         saveWatch(next);
       }
@@ -94,11 +107,24 @@ export default function Page() {
       const r = await getScout(query);
       if (r.error) { setErr(r.error); return; }
       setRes(r);
+      try {
+        const last = JSON.parse(localStorage.getItem(LAST_KEY) || "{}");
+        setChanges(last[r.mint] ? { at: last[r.mint].at, list: diff(last[r.mint], r.snapshot) } : null);
+        last[r.mint] = r.snapshot;
+        const keep = Object.entries(last).sort((a, b) => (b[1].at > a[1].at ? 1 : -1)).slice(0, 50);
+        localStorage.setItem(LAST_KEY, JSON.stringify(Object.fromEntries(keep)));
+      } catch {}
       history.replaceState(null, "", `?q=${encodeURIComponent(r.mint)}`);
       setMemo({ text: r.memo, by: "template", pending: true });
-      const m = await fetch("/api/memo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: r.mint }) }).then((x) => x.json()).catch(() => null);
+      const m = await fetch("/api/memo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: r.mint, lang: localStorage.getItem("ts.lang") || "en" }) }).then((x) => x.json()).catch(() => null);
       setMemo(m?.memo ? { text: m.memo, by: m.by, rejected: m.rejected, attempts: m.attempts } : { text: r.memo, by: "template" });
     } catch { setErr("Network error. Try again."); } finally { setBusy(false); }
+  }
+
+  async function rewriteMemo(l) {
+    setMemo((m) => ({ ...m, pending: true }));
+    const m = await fetch("/api/memo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: res.mint, lang: l }) }).then((x) => x.json()).catch(() => null);
+    setMemo(m?.memo ? { text: m.memo, by: m.by, attempts: m.attempts } : { text: res.memo, by: "template" });
   }
 
   async function connect() {
@@ -114,7 +140,7 @@ export default function Page() {
   }
 
   async function scanWallet() {
-    for (const t of (wallet?.tokens || []).slice(0, 8)) {
+    for (const t of (wallet?.tokens || []).slice(0, 20)) {
       setScan((s) => ({ ...s, [t.mint]: { busy: true } }));
       const r = await getScout(t.mint).catch(() => null);
       setScan((s) => ({ ...s, [t.mint]: r && !r.error ? { v: verdict(r.flags), top: r.flags.find((f) => f.level === "high" || f.level === "medium")?.text } : { err: r?.error || "failed" } }));
@@ -139,8 +165,12 @@ export default function Page() {
       <header className="top">
         <a className="brand" href="/"><span className="mark" aria-hidden /> Token Scout <em>by ZeroBots</em></a>
         <nav>
-          <button className="ghost" onClick={toggleTheme} aria-label="Switch theme">{theme === "dark" ? "Light" : "Dark"}</button>
-          <button className="ghost" onClick={connect}>{wallet ? short(wallet.owner) : "Connect Phantom"}</button>
+          <button className="ghost icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} title={theme === "dark" ? "Light theme" : "Dark theme"}>
+            {theme === "dark"
+              ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+              : <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" /></svg>}
+          </button>
+          <button className="ghost" onClick={connect} title="Read-only: lists your tokens so you can scout them all. Never asks you to sign.">{wallet ? short(wallet.owner) : "Scan my wallet"}</button>
         </nav>
       </header>
 
@@ -175,8 +205,16 @@ export default function Page() {
               <div className="act">
                 <span className={`pill ${v.level}`}>{v.text}</span>
                 <button className="ghost" onClick={toggleWatch} aria-pressed={watching}>{watching ? "Watching ✓" : "Watch"}</button>
+                <a className="ghost btn" href={`https://x.com/intent/post?text=${encodeURIComponent(`${res.token.symbol} on Token Scout: ${v.text}`)}&url=${encodeURIComponent(`https://scout.zerobots.network/s/${res.mint}`)}`} target="_blank" rel="noreferrer">Share</a>
               </div>
             </section>
+
+            {changes && (
+              <section className="card changes" aria-live="polite">
+                <h3>Since your last scan <small>{new Date(changes.at).toLocaleString()}</small></h3>
+                {changes.list.length ? <ul className="flags">{changes.list.map((c, i) => <li key={i} className={c.level}><b>{c.level}</b> {c.text}</li>)}</ul> : <p className="meta">Nothing important changed.</p>}
+              </section>
+            )}
 
             <section className="stats">
               {stat("price", "Price")}{stat("mcap", "Market cap")}{stat("liq", "Liquidity")}{stat("vol24", "24h volume")}{stat("holders", "Holders")}{stat("gtScore", "Trust score")}
@@ -184,7 +222,11 @@ export default function Page() {
 
             <div className="grid">
               <section className="card">
-                <h3>Memo</h3>
+                <h3 className="row">Memo
+                  <select aria-label="Memo language" value={lang} onChange={(e) => { setLang(e.target.value); try { localStorage.setItem("ts.lang", e.target.value); } catch {} if (res) rewriteMemo(e.target.value); }}>
+                    {LANGS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                  </select>
+                </h3>
                 {memo && <Memo text={memo.text} />}
                 <p className="meta">
                   {memo?.pending ? "Writing with AI… showing the rule-based memo meanwhile." : memo?.by === "template" ? "Rule-based memo (no AI)." : `Written by ${memo?.by}; every number checked against the facts${memo?.attempts > 1 ? " (rewritten once)" : ""}.`}
@@ -228,6 +270,19 @@ export default function Page() {
                   <p className="attr">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a></p>
                 </section>
               )}
+              {(res.extra?.impact?.length > 0 || F.sim || res.extra?.dev) && (
+                <section className="card">
+                  <h3>Selling it now <small>Jupiter quotes, Solana simulation</small></h3>
+                  {res.extra.impact.length > 0 && (
+                    <div className="scroll"><table>
+                      <thead><tr><th>Sell</th><th>You get</th><th>Loss</th></tr></thead>
+                      <tbody>{res.extra.impact.map((r, i) => <tr key={i}><td>{r.label === "Largest holder's bag" ? <>Largest holder's bag <small>({usd(r.usd)})</small></> : r.label}</td><td className="mono">{r.got == null ? "no route" : usd(r.got)}</td><td className={`mono ${r.loss >= 20 ? "down" : ""}`}>{r.loss == null ? "–" : `${r.loss.toFixed(1)}%`}</td></tr>)}</tbody>
+                    </table></div>
+                  )}
+                  {F.sim && <p className="meta">Simulated sell from a real holder wallet: <b>{F.sim.value}</b> <a className="cite" href={`#${F.sim.id}`}>{F.sim.id}</a></p>}
+                  {res.extra.dev && <p className="meta">Creator <a href={`https://solscan.io/account/${res.extra.dev.creator}`} target="_blank" rel="noreferrer">{short(res.extra.dev.creator)}</a>{res.extra.dev.holdsPct != null ? ` holds ${res.extra.dev.holdsPct.toFixed(2)}% now` : ""}{res.extra.dev.soldPct != null ? `, sold ${res.extra.dev.soldPct.toFixed(1)}% of the launch bag` : ""}{res.extra.dev.scanned ? `, created ${res.extra.dev.launches} token(s) in its last ${res.extra.dev.scanned} transactions` : ""}.</p>}
+                </section>
+              )}
               {(res.holders || res.lp) && (
                 <section className="card">
                   <h3>Holder wallets and liquidity <small>onchain, Solana RPC</small></h3>
@@ -258,6 +313,20 @@ export default function Page() {
               </section>
             </div>
 
+            {(res.extra?.traders?.length > 0 || res.extra?.holderPoints?.length > 1) && (
+              <details className="card trace">
+                <summary>More onchain detail: top traders{res.extra.holderPoints.length > 1 ? ", holder count" : ""}</summary>
+                {res.extra.holderPoints.length > 1 && <><h4>Holders, last 7 days{F.holders7d ? `: ${F.holders7d.value}` : ""}</h4><Spark points={res.extra.holderPoints} /></>}
+                {res.extra.traders.length > 0 && (
+                  <div className="scroll"><table>
+                    <thead><tr><th>Trader</th><th>Realized PnL</th><th>Unrealized</th><th>Bought</th><th>Sold</th></tr></thead>
+                    <tbody>{res.extra.traders.map((t) => <tr key={t.address}><td className="mono"><a href={`https://solscan.io/account/${t.address}`} target="_blank" rel="noreferrer">{t.label || short(t.address)}</a></td><td className={`mono ${t.realized >= 0 ? "up" : "down"}`}>{usd(t.realized)}</td><td className="mono">{usd(t.unrealized)}</td><td className="mono">{usd(t.bought)}</td><td className="mono">{usd(t.sold)}</td></tr>)}</tbody>
+                  </table></div>
+                )}
+                <p className="attr">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></p>
+              </details>
+            )}
+
             <details className="card trace">
               <summary>Agent steps ({res.trace.filter((t) => t.ok).length}/{res.trace.length} succeeded, data plan: {res.plan})</summary>
               <ol>{res.trace.map((t, i) => <li key={i} className={t.ok ? "" : "bad"}><b>{t.ok ? "✓" : "✗"}</b> {t.step} <span>{t.source} · {t.cached ? "cached" : `${t.ms} ms`}{t.ok ? "" : ` · ${t.status || "timeout"}, skipped`}</span></li>)}</ol>
@@ -268,6 +337,7 @@ export default function Page() {
         {watch.length > 0 && (
           <section className="card">
             <h3>Watchlist <small>re-checked every 5 minutes while this page is open</small></h3>
+            <p className="meta">{tg ? <>Alerts also go to your Telegram. <button className="link" onClick={() => { try { localStorage.removeItem(TG_KEY); } catch {} setTg(null); }}>Turn off</button></> : <>Get these alerts on Telegram: <a href="https://t.me/ZeroBotsScoutBot?start=link" target="_blank" rel="noreferrer">open the bot</a>, press Start, then tap the link it sends back.</>}</p>
             <ul className="watch">
               {watch.map((w) => (
                 <li key={w.mint}>
@@ -287,10 +357,10 @@ export default function Page() {
             <h3>Your wallet <small>{short(wallet.owner)} · read-only, nothing is signed</small></h3>
             {wallet.loading ? <p className="meta">Reading token accounts on Solana…</p> : wallet.error ? <p className="err">{wallet.error}</p> : (
               <>
-                <button onClick={scanWallet}>Scout my top {Math.min(8, wallet.tokens.length)} tokens</button>
+                <button onClick={scanWallet}>Scout all {Math.min(20, wallet.tokens.length)} tokens</button>
                 <div className="scroll"><table>
                   <thead><tr><th>Token</th><th>Amount</th><th>Value</th><th>Scout</th></tr></thead>
-                  <tbody>{wallet.tokens.map((t) => (
+                  <tbody>{[...wallet.tokens].sort((a, b) => RANK[scan[a.mint]?.v?.level ?? "x"] - RANK[scan[b.mint]?.v?.level ?? "x"]).map((t) => (
                     <tr key={t.mint}>
                       <td><button className="link" onClick={() => run(t.mint)}>{t.symbol}</button></td>
                       <td className="mono">{t.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}</td>
