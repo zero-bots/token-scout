@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { verdict, diff } from "../lib/flags.js";
+import { Score, Facts, BubbleMap, Ask, toMarkdown } from "./parts.js";
 
 const EXAMPLES = [["BONK", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"], ["JUP", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"], ["WIF", "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"]];
 const WATCH_KEY = "ts.watch.v1";
@@ -11,7 +12,8 @@ const LANGS = [["en", "English"], ["vi", "Tiếng Việt"], ["es", "Español"], 
 const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");
 const usd = (v) => (v == null ? "n/a" : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : v >= 1 ? `$${v.toFixed(2)}` : `$${Number(v).toPrecision(3)}`);
 
-const TABS = [["overview", "Overview"], ["selling", "Selling"], ["holders", "Holders & LP"], ["market", "Market"], ["sources", "Sources"]];
+const TABS = [["overview", "Overview"], ["selling", "Selling"], ["holders", "Holders & LP"], ["creator", "Creator & project"], ["market", "Market"], ["sources", "Sources"]];
+const CMP = [["Verdict", null], ["Safety score", null], ["price", "Price"], ["mcap", "Market cap"], ["liq", "Liquidity"], ["holders", "Holders"], ["top10", "Top 10 share"], ["lpBurned", "LP burned"], ["impact1", "Sell $1,000"], ["devHolds", "Creator holds"], ["poolAge", "Pool age"]];
 const RANK = { high: 0, medium: 1, ok: 2, x: 3 };
 
 async function getScout(q) {
@@ -68,6 +70,8 @@ export default function Page() {
   const [changes, setChanges] = useState(null);
   const [tab, setTab] = useState("overview");
   const [shareMsg, setShareMsg] = useState("");
+  const [cmpOpen, setCmpOpen] = useState(false);
+  const [vs, setVs] = useState(null);
   const [lang, setLang] = useState("en");
   const [tg, setTg] = useState(null);
   const watchRef = useRef([]);
@@ -119,7 +123,7 @@ export default function Page() {
   async function run(input) {
     const query = String(input || q).trim();
     if (!query) return;
-    setQ(query); setTab("overview"); setBusy(true); setErr(""); setRes(null); setMemo(null);
+    setQ(query); setTab("overview"); setVs(null); setCmpOpen(false); setBusy(true); setErr(""); setRes(null); setMemo(null);
     try {
       const r = await getScout(query);
       if (r.error) { setErr(r.error); return; }
@@ -203,6 +207,8 @@ export default function Page() {
       <header className="top">
         <a className="brand" href="/"><span className="mark" aria-hidden /> Token Scout <em>by ZeroBots</em></a>
         <nav>
+          <a className="ghost btn navlink" href="/radar">Rug radar</a>
+          <a className="ghost btn navlink" href="/watch">Watchlist</a>
           <button className="ghost icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} title={theme === "dark" ? "Light theme" : "Dark theme"}>
             {theme === "dark"
               ? <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
@@ -242,9 +248,11 @@ export default function Page() {
               </div>
               {shareMsg && shareMsg !== "…" && <p className="meta share-msg" role="status">{shareMsg}</p>}
               <div className="act">
+                <Score score={res.score} />
                 <span className={`pill ${v.level}`}>{v.text}</span>
                 <button className="ghost" onClick={toggleWatch} aria-pressed={watching}>{watching ? "Watching ✓" : "Watch"}</button>
                 <button className="ghost" onClick={share} disabled={shareMsg === "…"}>Share</button>
+                <button className="ghost" onClick={() => setCmpOpen((x) => !x)} aria-expanded={cmpOpen}>Compare</button>
               </div>
             </section>
 
@@ -259,8 +267,27 @@ export default function Page() {
               {stat("price", "Price")}{stat("mcap", "Market cap")}{stat("liq", "Liquidity, all pools")}{stat("vol24", "24h volume")}{stat("holders", "Holders")}{stat("gtScore", "Trust score")}
             </section>
 
+            {cmpOpen && (
+              <section className="card">
+                <h3>Compare with another token</h3>
+                <form className="ask small" onSubmit={async (e) => { e.preventDefault(); const q2 = e.currentTarget.elements.vs.value.trim(); if (!q2) return; setVs({ busy: true }); const r2 = await getScout(q2).catch(() => ({ error: "Network error." })); setVs(r2); }}>
+                  <label htmlFor="vs" className="sr">Second token</label>
+                  <input id="vs" name="vs" placeholder="Mint or ticker, e.g. WIF" autoComplete="off" spellCheck={false} />
+                  <button disabled={vs?.busy}>{vs?.busy ? "…" : "Compare"}</button>
+                </form>
+                {vs?.error && <p className="err">{vs.error}</p>}
+                {vs?.facts && (() => { const G = Object.fromEntries(vs.facts.map((f) => [f.key, f])); const v2 = verdict(vs.flags); return (
+                  <div className="scroll"><table>
+                    <thead><tr><th></th><th>{res.token.symbol}</th><th><button className="link" onClick={() => run(vs.mint)}>{vs.token.symbol}</button></th></tr></thead>
+                    <tbody>{CMP.map(([k, label]) => <tr key={k}><td>{label || k}</td>
+                      <td className="mono">{k === "Verdict" ? <span className={`pill ${v.level}`}>{v.text}</span> : k === "Safety score" ? res.score?.score : F[k]?.value ?? "–"}</td>
+                      <td className="mono">{k === "Verdict" ? <span className={`pill ${v2.level}`}>{v2.text}</span> : k === "Safety score" ? vs.score?.score : G[k]?.value ?? "–"}</td></tr>)}</tbody>
+                  </table></div>); })()}
+              </section>
+            )}
+
             <nav className="tabs" role="tablist" aria-label="Report sections">
-              {TABS.filter(([k]) => k !== "selling" || res.extra?.impact?.length || F.sim || res.extra?.dev).filter(([k]) => k !== "holders" || res.holders || res.lp).map(([k, label]) => (
+              {TABS.filter(([k]) => k !== "selling" || res.extra?.impact?.length || F.sim).filter(([k]) => k !== "holders" || res.holders || res.lp || res.extra?.wallets?.length).map(([k, label]) => (
                 <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{label}{k === "sources" ? ` (${res.facts.length})` : ""}</button>
               ))}
             </nav>
@@ -290,10 +317,11 @@ export default function Page() {
               </section>
             </div>
             )}
+            {tab === "overview" && <Ask mint={res.mint} Cite={Memo} />}
 
             {tab === "selling" && (
               <div className="grid one">
-              {(res.extra?.impact?.length > 0 || F.sim || res.extra?.dev) && (
+              {(res.extra?.impact?.length > 0 || F.sim) && (
                 <section className="card">
                   <h3>Selling it now <small>Jupiter quotes, Solana simulation</small></h3>
                   {res.extra.impact.length > 0 && (
@@ -303,7 +331,6 @@ export default function Page() {
                     </table></div>
                   )}
                   {F.sim && <p className="meta">Simulated sell from a real holder wallet: <b>{F.sim.value}</b> <a className="cite" href={`#${F.sim.id}`}>{F.sim.id}</a></p>}
-                  {res.extra.dev && <p className="meta">Creator <a href={`https://solscan.io/account/${res.extra.dev.creator}`} target="_blank" rel="noreferrer">{short(res.extra.dev.creator)}</a>{res.extra.dev.holdsPct != null ? ` holds ${res.extra.dev.holdsPct.toFixed(2)}% now` : ""}{res.extra.dev.soldPct != null ? `, sold ${res.extra.dev.soldPct.toFixed(1)}% of the launch bag` : ""}{res.extra.dev.scanned ? `, created ${res.extra.dev.launches} token(s) in its last ${res.extra.dev.scanned} transactions` : ""}.</p>}
                 </section>
               )}
               </div>
@@ -311,6 +338,23 @@ export default function Page() {
 
             {tab === "holders" && (
               <div className="grid one">
+                {res.extra?.wallets?.length > 1 && (
+                  <section className="card">
+                    <h3>Bubble map <small>top holder wallets and who funded them</small></h3>
+                    <BubbleMap wallets={res.extra.wallets} />
+                    <Facts F={F} keys={["top10", "top10Real", "walletsChecked", "cluster", "cluster2", "bundle", "early", "snipersExit", "fresh"]} />
+                  </section>
+                )}
+                {F.whaleMoves && (
+                  <section className="card">
+                    <h3>Top holder moves, last 24h <small>Solana RPC</small></h3>
+                    <Facts F={F} keys={["whaleMoves"]} />
+                    {res.extra.whales.length > 0 && <div className="scroll"><table>
+                      <thead><tr><th>When</th><th>Wallet</th><th>Move</th><th>Amount</th><th>To</th></tr></thead>
+                      <tbody>{res.extra.whales.map((w) => <tr key={w.sig}><td className="mono">{new Date(w.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td><td className="mono"><a href={`https://solscan.io/tx/${w.sig}`} target="_blank" rel="noreferrer">{short(w.wallet)}</a></td><td className={w.dir === "out" ? "down" : "up"}>{w.dir}</td><td className="mono">{w.usd != null ? usd(w.usd) : w.amount.toLocaleString("en-US", { maximumFractionDigits: 0 })}</td><td>{w.cex ? <b>{w.cex}</b> : w.to ? short(w.to) : "–"}</td></tr>)}</tbody>
+                    </table></div>}
+                  </section>
+                )}
               {(res.holders || res.lp) && (
                 <section className="card">
                   <h3>Holder wallets and liquidity <small>onchain, Solana RPC</small></h3>
@@ -328,9 +372,31 @@ export default function Page() {
                   ) : <p className="meta">{res.holders.checked} top holder wallets checked: no shared funder, no same-block buys.</p>)}
                   {!res.holders && <p className="meta">Holder wallets were not checked this time (no holder list, or the Solana RPC was busy).</p>}
                   {res.lp?.kind === "lp" && <p className="meta">LP of the largest pool ({res.lp.dex}): {res.lp.burned.toFixed(1)}% burned{res.lp.holdersUnread ? `, ${res.lp.unknown.toFixed(1)}% not checked` : `, ${res.lp.locked.toFixed(1)}% locked, ${res.lp.wallet.toFixed(1)}% in wallets${res.lp.program > 0.05 ? `, ${res.lp.program.toFixed(1)}% in other programs` : ""}`}.</p>}
+                  {res.extra?.lpEvents?.length > 0 && <><h4>Liquidity adds and removes</h4><div className="scroll"><table>
+                    <thead><tr><th>When</th><th>What</th><th>LP size</th><th>By</th></tr></thead>
+                    <tbody>{res.extra.lpEvents.map((e) => <tr key={e.sig}><td className="mono">{new Date(e.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td><td className={e.kind === "removed" ? "down" : e.kind === "added" ? "up" : ""}>{e.kind}</td><td className="mono">{e.pctOfNow == null ? "–" : `${e.pctOfNow.toFixed(2)}% of LP now`}</td><td className="mono"><a href={`https://solscan.io/tx/${e.sig}`} target="_blank" rel="noreferrer">{short(e.by)}</a></td></tr>)}</tbody>
+                  </table></div></>}
                   {res.lp && res.lp.kind !== "lp" && res.lp.dex && <p className="meta">Largest pool: {res.lp.dex}{res.lp.kind === "positions" ? " (liquidity positions, no LP token to burn or lock)" : res.lp.kind === "curve" ? " (bonding curve, no LP)" : ""}.</p>}
                 </section>
               )}
+              </div>
+            )}
+
+            {tab === "creator" && (
+              <div className="grid">
+                <section className="card">
+                  <h3>Creator <small>Solana RPC</small></h3>
+                  {res.extra?.dev ? <p className="meta">Wallet <a href={`https://solscan.io/account/${res.extra.dev.creator}`} target="_blank" rel="noreferrer">{short(res.extra.dev.creator)}</a> (from the {res.extra.dev.via}).</p> : <p className="meta">Creator wallet not found (too many transactions to reach the first one).</p>}
+                  <Facts F={F} keys={["devHolds", "devSold", "devLaunches", "devOthers", "curve", "devPct"]} />
+                  {res.extra?.devTokens?.length > 0 && <div className="scroll"><table>
+                    <thead><tr><th>Other token</th><th>Liquidity</th><th>Now</th></tr></thead>
+                    <tbody>{res.extra.devTokens.map((t) => <tr key={t.mint}><td><button className="link" onClick={() => run(t.mint)}>{t.symbol || short(t.mint)}</button></td><td className="mono">{t.liq != null ? usd(t.liq) : "–"}</td><td className={t.outcome === "still trading" ? "up" : "down"}>{t.outcome}</td></tr>)}</tbody>
+                  </table></div>}
+                </section>
+                <section className="card">
+                  <h3>Token and project <small>metadata, website, socials</small></h3>
+                  <Facts F={F} keys={["meta", "metaChanges", "mintAuth", "freezeAuth", "program", "ext", "hookUpgrade", "defaultState", "copycat", "siteUp", "domainAge", "socials", "tgMembers", "github"]} />
+                </section>
               </div>
             )}
 
@@ -374,7 +440,12 @@ export default function Page() {
 
             {tab === "sources" && (
             <section className="card">
-              <h3>Facts and sources</h3>
+              <h3 className="row">Facts and sources
+                <span className="act">
+                  <button className="ghost" onClick={() => { const b = new Blob([toMarkdown(res, v.text)], { type: "text/markdown" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `token-scout-${res.token.symbol}.md`; a.click(); }}>Markdown</button>
+                  <button className="ghost" onClick={() => window.print()}>PDF</button>
+                </span>
+              </h3>
               <div className="scroll">
                 <table className="facts">
                   <thead><tr><th>ID</th><th>Fact</th><th>Value</th><th>Source</th></tr></thead>
@@ -440,7 +511,7 @@ export default function Page() {
 
       <footer>
         <p>Token Scout is a research tool, not financial advice. Flags come from fixed rules over public data and can miss things.</p>
-        <p><a href="https://github.com/zero-bots/token-scout" target="_blank" rel="noreferrer">Source (MIT)</a> · <a href="https://zerobots.network" target="_blank" rel="noreferrer">ZeroBots</a> · Powered by <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noreferrer">CoinGecko API</a></p>
+        <p><a href="/radar">Rug radar</a> · <a href="/watch">Watchlist</a> · <a href="https://github.com/zero-bots/token-scout" target="_blank" rel="noreferrer">Source (MIT)</a> · <a href="https://zerobots.network" target="_blank" rel="noreferrer">ZeroBots</a> · Powered by <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noreferrer">CoinGecko API</a></p>
       </footer>
     </>
   );

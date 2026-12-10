@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Token Scout by ZeroBots",
+  "version": "1.0.0",
+  "description": "Scout the Solana token on the page you are viewing: liquidity, LP, holders, creator, sell checks, with sources.",
+  "icons": { "128": "icon.png" },
+  "action": { "default_popup": "popup.html", "default_icon": "icon.png" },
+  "content_scripts": [{
+    "matches": ["https://pump.fun/*", "https://dexscreener.com/solana/*", "https://www.birdeye.so/*", "https://birdeye.so/*", "https://gmgn.ai/sol/*", "https://jup.ag/*", "https://solscan.io/token/*", "https://www.geckoterminal.com/solana/*"],
+    "js": ["content.js"]
+  }]
+}
