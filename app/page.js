@@ -11,6 +11,7 @@ const LANGS = [["en", "English"], ["vi", "Tiếng Việt"], ["es", "Español"], 
 const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");
 const usd = (v) => (v == null ? "n/a" : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : v >= 1 ? `$${v.toFixed(2)}` : `$${Number(v).toPrecision(3)}`);
 
+const TABS = [["overview", "Overview"], ["selling", "Selling"], ["holders", "Holders & LP"], ["market", "Market"], ["sources", "Sources"]];
 const RANK = { high: 0, medium: 1, ok: 2, x: 3 };
 
 async function getScout(q) {
@@ -65,6 +66,8 @@ export default function Page() {
   const [scan, setScan] = useState({});
   const [theme, setTheme] = useState("dark");
   const [changes, setChanges] = useState(null);
+  const [tab, setTab] = useState("overview");
+  const [shareMsg, setShareMsg] = useState("");
   const [lang, setLang] = useState("en");
   const [tg, setTg] = useState(null);
   const watchRef = useRef([]);
@@ -77,6 +80,20 @@ export default function Page() {
     if (sp.get("tg") && sp.get("sig")) { const t = { chat: sp.get("tg"), sig: sp.get("sig") }; try { localStorage.setItem(TG_KEY, JSON.stringify(t)); } catch {} setTg(t); }
     const q0 = sp.get("q");
     if (q0) run(q0);
+  }, []);
+
+  // A citation like [F12] opens the Sources tab and scrolls to that row.
+  useEffect(() => {
+    const onClick = (e) => {
+      const a = e.target.closest?.('a[href^="#F"]');
+      if (!a) return;
+      e.preventDefault();
+      const id = a.getAttribute("href").slice(1);
+      setTab("sources");
+      setTimeout(() => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); history.replaceState(null, "", `#${id}`); el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 1600); } }, 60);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
   }, []);
 
   const saveWatch = (w) => { watchRef.current = w; setWatch(w); try { localStorage.setItem(WATCH_KEY, JSON.stringify(w)); } catch {} };
@@ -102,7 +119,7 @@ export default function Page() {
   async function run(input) {
     const query = String(input || q).trim();
     if (!query) return;
-    setQ(query); setBusy(true); setErr(""); setRes(null); setMemo(null);
+    setQ(query); setTab("overview"); setBusy(true); setErr(""); setRes(null); setMemo(null);
     try {
       const r = await getScout(query);
       if (r.error) { setErr(r.error); return; }
@@ -125,6 +142,27 @@ export default function Page() {
     setMemo((m) => ({ ...m, pending: true }));
     const m = await fetch("/api/memo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q: res.mint, lang: l }) }).then((x) => x.json()).catch(() => null);
     setMemo(m?.memo ? { text: m.memo, by: m.by, attempts: m.attempts } : { text: res.memo, by: "template" });
+  }
+
+  // Share with the picture: phones get the system share sheet with the PNG; desktops get the PNG copied and
+  // downloaded, and the X post opens with the /s/ link, whose preview card is the same picture.
+  async function share() {
+    const link = `https://scout.zerobots.network/s/${res.mint}`;
+    const text = `${res.token.symbol} on Token Scout: ${verdict(res.flags).text}`;
+    const img = fetch(`/api/card?q=${res.mint}`).then((r) => r.blob());
+    setShareMsg("…");
+    try {
+      const file = new File([await img], `token-scout-${res.token.symbol}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] }) && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ files: [file], text: `${text} ${link}` });
+        setShareMsg(""); return;
+      }
+      window.open(`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`, "_blank", "noopener");
+      let copied = false;
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": file })]); copied = true; } catch {}
+      const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      setShareMsg(copied ? "Picture copied and downloaded: paste it into the post (Ctrl+V). The link also shows it as a card." : "Picture downloaded: attach it to the post. The link also shows it as a card.");
+    } catch (e) { setShareMsg(e?.name === "AbortError" ? "" : "Could not make the picture. The link still shows a preview card."); }
   }
 
   async function connect() {
@@ -202,10 +240,11 @@ export default function Page() {
                   {" · "}<a href={`https://explorer.solana.com/address/${res.mint}`} target="_blank" rel="noreferrer">Explorer</a>
                 </div>
               </div>
+              {shareMsg && shareMsg !== "…" && <p className="meta share-msg" role="status">{shareMsg}</p>}
               <div className="act">
                 <span className={`pill ${v.level}`}>{v.text}</span>
                 <button className="ghost" onClick={toggleWatch} aria-pressed={watching}>{watching ? "Watching ✓" : "Watch"}</button>
-                <a className="ghost btn" href={`https://x.com/intent/post?text=${encodeURIComponent(`${res.token.symbol} on Token Scout: ${v.text}`)}&url=${encodeURIComponent(`https://scout.zerobots.network/s/${res.mint}`)}`} target="_blank" rel="noreferrer">Share</a>
+                <button className="ghost" onClick={share} disabled={shareMsg === "…"}>Share</button>
               </div>
             </section>
 
@@ -220,6 +259,13 @@ export default function Page() {
               {stat("price", "Price")}{stat("mcap", "Market cap")}{stat("liq", "Liquidity")}{stat("vol24", "24h volume")}{stat("holders", "Holders")}{stat("gtScore", "Trust score")}
             </section>
 
+            <nav className="tabs" role="tablist" aria-label="Report sections">
+              {TABS.filter(([k]) => k !== "selling" || res.extra?.impact?.length || F.sim || res.extra?.dev).filter(([k]) => k !== "holders" || res.holders || res.lp).map(([k, label]) => (
+                <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{label}{k === "sources" ? ` (${res.facts.length})` : ""}</button>
+              ))}
+            </nav>
+
+            {tab === "overview" && (
             <div className="grid">
               <section className="card">
                 <h3 className="row">Memo
@@ -234,42 +280,19 @@ export default function Page() {
               </section>
               <section className="card">
                 <h3>Risk flags</h3>
+                <p className="counts">{["high", "medium", "ok", "info"].map((l) => { const n = res.flags.filter((f) => f.level === l).length; return n ? <span key={l} className={`pill ${l}`}>{n} {{ high: "serious", medium: "to watch", ok: "OK", info: "info" }[l]}</span> : null; })}</p>
                 <ul className="flags">
                   {res.flags.map((f, i) => (
                     <li key={i} className={f.level}><b>{f.level === "ok" ? "OK" : f.level}</b> {f.text} {f.facts.map((id) => <a key={id} className="cite" href={`#${id}`}>{id}</a>)}</li>
                   ))}
                   {!res.flags.length && <li className="ok"><b>OK</b> No rule was triggered.</li>}
                 </ul>
-                {res.chart?.length > 1 && <><h4>{res.chart.length}-day price (largest pool)</h4><Spark points={res.chart} /></>}
               </section>
             </div>
+            )}
 
-            <section className="card">
-              <h3>Facts and sources</h3>
-              <div className="scroll">
-                <table className="facts">
-                  <thead><tr><th>ID</th><th>Fact</th><th>Value</th><th>Source</th></tr></thead>
-                  <tbody>
-                    {res.facts.map((f) => (
-                      <tr key={f.id} id={f.id}><td className="mono">{f.id}</td><td>{f.label}</td><td className="mono">{f.value}</td><td><a href={f.source.url} target="_blank" rel="noreferrer">{f.source.name}</a></td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Attribution />
-            </section>
-
-            <div className="grid">
-              {res.comparables.length > 0 && (
-                <section className="card">
-                  <h3>Peers in {F.category?.value || "its category"}</h3>
-                  <div className="scroll"><table>
-                    <thead><tr><th>Coin</th><th>Price</th><th>Market cap</th><th>24h</th></tr></thead>
-                    <tbody>{res.comparables.map((c) => <tr key={c.id}><td>{c.symbol}</td><td className="mono">{usd(c.price)}</td><td className="mono">{usd(c.mcap)}</td><td className={`mono ${c.change24 >= 0 ? "up" : "down"}`}>{c.change24 == null ? "n/a" : `${c.change24.toFixed(1)}%`}</td></tr>)}</tbody>
-                  </table></div>
-                  <p className="attr">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a></p>
-                </section>
-              )}
+            {tab === "selling" && (
+              <div className="grid one">
               {(res.extra?.impact?.length > 0 || F.sim || res.extra?.dev) && (
                 <section className="card">
                   <h3>Selling it now <small>Jupiter quotes, Solana simulation</small></h3>
@@ -283,6 +306,11 @@ export default function Page() {
                   {res.extra.dev && <p className="meta">Creator <a href={`https://solscan.io/account/${res.extra.dev.creator}`} target="_blank" rel="noreferrer">{short(res.extra.dev.creator)}</a>{res.extra.dev.holdsPct != null ? ` holds ${res.extra.dev.holdsPct.toFixed(2)}% now` : ""}{res.extra.dev.soldPct != null ? `, sold ${res.extra.dev.soldPct.toFixed(1)}% of the launch bag` : ""}{res.extra.dev.scanned ? `, created ${res.extra.dev.launches} token(s) in its last ${res.extra.dev.scanned} transactions` : ""}.</p>}
                 </section>
               )}
+              </div>
+            )}
+
+            {tab === "holders" && (
+              <div className="grid one">
               {(res.holders || res.lp) && (
                 <section className="card">
                   <h3>Holder wallets and liquidity <small>onchain, Solana RPC</small></h3>
@@ -303,6 +331,12 @@ export default function Page() {
                   {res.lp && res.lp.kind !== "lp" && res.lp.dex && <p className="meta">Largest pool: {res.lp.dex}{res.lp.kind === "positions" ? " (liquidity positions, no LP token to burn or lock)" : res.lp.kind === "curve" ? " (bonding curve, no LP)" : ""}.</p>}
                 </section>
               )}
+              </div>
+            )}
+
+            {tab === "market" && (
+              <div className="grid">
+                {res.chart?.length > 1 && <section className="card"><h3>{res.chart.length}-day price <small>largest pool</small></h3><Spark points={res.chart} /></section>}
               <section className="card">
                 <h3>Top pools</h3>
                 <div className="scroll"><table>
@@ -311,11 +345,21 @@ export default function Page() {
                 </table></div>
                 <p className="attr">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></p>
               </section>
-            </div>
-
-            {(res.extra?.traders?.length > 0 || res.extra?.holderPoints?.length > 1) && (
-              <details className="card trace">
-                <summary>More onchain detail: top traders{res.extra.holderPoints.length > 1 ? ", holder count" : ""}</summary>
+              {res.comparables.length > 0 && (
+                <section className="card">
+                  <h3>Peers in {F.category?.value || "its category"}</h3>
+                  <div className="scroll"><table>
+                    <thead><tr><th>Coin</th><th>Price</th><th>Market cap</th><th>24h</th></tr></thead>
+                    <tbody>{res.comparables.map((c) => <tr key={c.id}><td>{c.symbol}</td><td className="mono">{usd(c.price)}</td><td className="mono">{usd(c.mcap)}</td><td className={`mono ${c.change24 >= 0 ? "up" : "down"}`}>{c.change24 == null ? "n/a" : `${c.change24.toFixed(1)}%`}</td></tr>)}</tbody>
+                  </table></div>
+                  <p className="attr">Data provided by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a></p>
+                </section>
+              )}
+              </div>
+            )}
+            {tab === "market" && (res.extra?.traders?.length > 0 || res.extra?.holderPoints?.length > 1) && (
+              <section className="card">
+                <h3>Holders and top traders</h3>
                 {res.extra.holderPoints.length > 1 && <><h4>Holders, last 7 days{F.holders7d ? `: ${F.holders7d.value}` : ""}</h4><Spark points={res.extra.holderPoints} /></>}
                 {res.extra.traders.length > 0 && (
                   <div className="scroll"><table>
@@ -324,7 +368,25 @@ export default function Page() {
                   </table></div>
                 )}
                 <p className="attr">On-chain data provided by <a href="https://www.geckoterminal.com" target="_blank" rel="noreferrer">GeckoTerminal</a></p>
-              </details>
+              </section>
+            )}
+
+
+            {tab === "sources" && (
+            <section className="card">
+              <h3>Facts and sources</h3>
+              <div className="scroll">
+                <table className="facts">
+                  <thead><tr><th>ID</th><th>Fact</th><th>Value</th><th>Source</th></tr></thead>
+                  <tbody>
+                    {res.facts.map((f) => (
+                      <tr key={f.id} id={f.id}><td className="mono">{f.id}</td><td>{f.label}</td><td className="mono">{f.value}</td><td><a href={f.source.url} target="_blank" rel="noreferrer">{f.source.name}</a></td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Attribution />
+            </section>
             )}
 
             <details className="card trace">
