@@ -81,6 +81,7 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 - **First-block buyers who already sold**, **top holder moves in the last 24h** (incl. deposits to known exchanges), **liquidity add/remove timeline** from the LP token history.
 - **Compare** two tokens side by side; **Ask Scout**: questions answered only from the numbered facts, checked like the memo.
 - **Export** the report as Markdown or print to PDF.
+- **Creator buys and sells on the price chart** (from the creator wallet's last 40 transactions), **supply by holder rank** (CoinGecko onchain), **where the name/logo file is stored** (IPFS / Arweave vs a normal web address that can be changed), and **Jupiter / Phantom links** that warn first when serious risks were found (links only; nothing is signed).
 - **Rug radar** (`/radar`): the newest Solana pools with a quick check, cached 5 minutes. **Watchlist page** (`/watch`).
 - **Solana Action / Blink** at `/api/actions/scout` (read-only, opens the report), **badge** at `/api/badge?q=MINT`, **browser extension** in `extension/` (load unpacked), **Telegram group mode**: paste a mint in a group and @ZeroBotsScoutBot replies (once per mint per 10 minutes).
 
