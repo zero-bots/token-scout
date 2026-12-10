@@ -72,6 +72,18 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 - **Share card:** `/s/<mint>` gives X and Telegram a picture of the verdict and top flags.
 - **For agents:** `GET /api/scout?q=<mint>` returns JSON, and `POST /api/mcp` is an MCP server (Streamable HTTP) with one tool, `scout_token`.
 
+## Round 3 (11 December)
+
+- **Safety score 0–100** with a breakdown: 100 minus 25 per serious flag, 10 per flag to watch, 2 per note.
+- **Bubble map** of top holder wallets, grouped by shared funder; exchange wallets marked.
+- **Real top holders**: top-10 share with pools, programs, exchange wallets and burn left out (exchange list: a handful of public, checked addresses).
+- **Creator & project tab**: creator's other tokens and whether they are dead or still trading (GeckoTerminal), pump.fun curve (graduated or SOL still in the curve), metadata updates after launch, website up and HTTPS, Telegram member count from the public page, GitHub link from CoinGecko.
+- **First-block buyers who already sold**, **top holder moves in the last 24h** (incl. deposits to known exchanges), **liquidity add/remove timeline** from the LP token history.
+- **Compare** two tokens side by side; **Ask Scout**: questions answered only from the numbered facts, checked like the memo.
+- **Export** the report as Markdown or print to PDF.
+- **Rug radar** (`/radar`): the newest Solana pools with a quick check, cached 5 minutes. **Watchlist page** (`/watch`).
+- **Solana Action / Blink** at `/api/actions/scout` (read-only, opens the report), **badge** at `/api/badge?q=MINT`, **browser extension** in `extension/` (load unpacked), **Telegram group mode**: paste a mint in a group and @ZeroBotsScoutBot replies (once per mint per 10 minutes).
+
 ## What is not built
 
 - X account age and follower checks (needs a paid X API).
@@ -79,6 +91,8 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 - LP unlock dates for Raydium and Jupiter lockers, and LP split for CLMM / Whirlpool / DLMM position pools (named, not decoded).
 - Alerts when the page is closed (needs a background job and storage).
 - Full creator history: only the creator's last 100 transactions are read.
+- Insider / sniper profit in dollars (needs full trade history per wallet; we show who already sold instead).
+- pump.fun curve % progress (curve settings changed over time, so we show only graduated or not, and SOL in the curve).
 
 ## Run it
 
@@ -88,7 +102,7 @@ cd token-scout
 npm install
 cp .env.example .env.local   # all keys optional
 npm run dev                  # http://localhost:3000
-npm test                     # 18 tests, no network needed
+npm test                     # 21 tests, no network needed
 ```
 
 | Variable | Needed? | What it does |
@@ -118,17 +132,20 @@ Deploy: import the repo in Vercel, add the variables you want, deploy. No databa
 - `lib/sources.js` endpoints, key switch, retrying cached fetch
 - `lib/deep.js` holder clusters, LP status, Jupiter sell quote, metadata
 - `lib/extra.js` sell impact, sell simulation, creator wallet, holder chart, top traders, wash, copycat, domain, hook program
+- `lib/more.js` safety score, creator outcomes, early sellers, metadata history, whale moves, community, LP timeline
+- `lib/radar.js` rug radar
 - `lib/telegram.js` alert bot helpers
 - `lib/solana.js` base58, account decoding, PDA derivation, Metaplex metadata
 - `lib/wallet.js` read-only wallet holdings
-- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`, `/api/card`, `/api/mcp`, `/api/telegram`)
-- `tests/` Node tests with a stubbed network (18)
+- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`, `/api/card`, `/api/mcp`, `/api/telegram`, `/api/ask`, `/api/radar`, `/api/badge`, `/api/actions/scout`); pages `/radar`, `/watch`
+- `extension/` Chrome extension (Manifest V3)
+- `tests/` Node tests with a stubbed network (21)
 
 ## Built during the hackathon
 
 Everything in this repository was written from 10 December 2026.
 
-**Built after first submission (10 Dec):** holder wallet clusters, LP burned/locked status, the Jupiter sell quote and the metadata check were added on 11 December 2026, after users on X asked for clustering and LP lock checks. The same day: everything in "Also checked" above. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
+**Built after first submission (10 Dec):** holder wallet clusters, LP burned/locked status, the Jupiter sell quote and the metadata check were added on 11 December 2026, after users on X asked for clustering and LP lock checks. The same day: everything in "Also checked" and "Round 3" above. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
 
 Data attribution: on-chain data provided by [GeckoTerminal](https://www.geckoterminal.com), data provided by [CoinGecko](https://www.coingecko.com).
 
