@@ -127,7 +127,7 @@ export default function Page() {
     try {
       const r = await getScout(query);
       if (r.error) { setErr(r.error); return; }
-      setRes(r);
+      setRes(r); setBusy(false);
       try {
         const last = JSON.parse(localStorage.getItem(LAST_KEY) || "{}");
         setChanges(last[r.mint] ? { at: last[r.mint].at, list: diff(last[r.mint], r.snapshot) } : null);
