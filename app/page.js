@@ -32,7 +32,7 @@ function Memo({ text }) {
   return (
     <div className="memo">
       {text.split("\n").filter(Boolean).map((line, i) => (
-        <p key={i} className={line.startsWith("Bottom line") ? "bottom" : ""}>
+        <p key={i} className={line.replace(/^- /, "").startsWith("Bottom line") ? "bottom" : ""}>
           {line.replace(/^- /, "").split(/(\[F\d+\])/g).map((part, j) => {
             const m = part.match(/^\[(F\d+)\]$/);
             return m ? <a key={j} className="cite" href={`#${m[1]}`}>{m[1]}</a> : <span key={j}>{part}</span>;

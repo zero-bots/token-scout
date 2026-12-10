@@ -119,3 +119,5 @@ button,.chip,.tabs button{transition:color .15s,background .15s,border-color .15
 button:active:not(:disabled){transform:scale(.97)}
 .loading{background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--lime) 10%,transparent) 50%,transparent 100%) 0 0/200% 100%,color-mix(in srgb,var(--card) 92%,transparent);animation:shimmer 1.6s linear infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.grid>*,.result>*{min-width:0}
+.memo,.flags,.meta,.card td{overflow-wrap:anywhere}
