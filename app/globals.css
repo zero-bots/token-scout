@@ -121,3 +121,4 @@ button:active:not(:disabled){transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .grid>*,.result>*{min-width:0}
 .memo,.flags,.meta,.card td{overflow-wrap:anywhere}
+.flags li{display:grid;grid-template-columns:70px 1fr;align-items:baseline}

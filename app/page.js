@@ -256,7 +256,7 @@ export default function Page() {
             )}
 
             <section className="stats">
-              {stat("price", "Price")}{stat("mcap", "Market cap")}{stat("liq", "Liquidity")}{stat("vol24", "24h volume")}{stat("holders", "Holders")}{stat("gtScore", "Trust score")}
+              {stat("price", "Price")}{stat("mcap", "Market cap")}{stat("liq", "Liquidity, all pools")}{stat("vol24", "24h volume")}{stat("holders", "Holders")}{stat("gtScore", "Trust score")}
             </section>
 
             <nav className="tabs" role="tablist" aria-label="Report sections">
@@ -283,7 +283,7 @@ export default function Page() {
                 <p className="counts">{["high", "medium", "ok", "info"].map((l) => { const n = res.flags.filter((f) => f.level === l).length; return n ? <span key={l} className={`pill ${l}`}>{n} {{ high: "serious", medium: "to watch", ok: "OK", info: "info" }[l]}</span> : null; })}</p>
                 <ul className="flags">
                   {res.flags.map((f, i) => (
-                    <li key={i} className={f.level}><b>{f.level === "ok" ? "OK" : f.level}</b> {f.text} {f.facts.map((id) => <a key={id} className="cite" href={`#${id}`}>{id}</a>)}</li>
+                    <li key={i} className={f.level}><b>{f.level === "ok" ? "OK" : f.level}</b><span>{f.text} {f.facts.map((id) => <a key={id} className="cite" href={`#${id}`}>{id}</a>)}</span></li>
                   ))}
                   {!res.flags.length && <li className="ok"><b>OK</b> No rule was triggered.</li>}
                 </ul>
