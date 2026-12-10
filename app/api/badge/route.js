@@ -13,7 +13,7 @@ export async function GET(req) {
   const r = await scout(q);
   const v = r.error ? { level: "medium", text: "not found" } : verdict(r.flags);
   const right = r.error ? v.text : `${v.text}${r.score ? ` · ${r.score.score}/100` : ""}`;
-  const lw = 118, rw = 14 + right.length * 7, w = lw + rw;
+  const lw = 152, rw = 16 + right.length * 7.2, w = lw + rw;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="24" role="img" aria-label="Token Scout: ${esc(right)}"><title>Token Scout: ${esc(right)}</title><rect width="${w}" height="24" rx="6" fill="#0A0C0F"/><rect x="${lw}" width="${rw}" height="24" rx="6" fill="${COLOR[v.level] || COLOR.medium}"/><rect x="${lw}" width="8" height="24" fill="${COLOR[v.level] || COLOR.medium}"/><g font-family="Verdana,DejaVu Sans,sans-serif" font-size="11"><text x="10" y="16" fill="#F2F4F7">Scanned by Token Scout</text><text x="${lw + 7}" y="16" fill="#0A0C0F" font-weight="bold">${esc(right)}</text></g></svg>`;
   return new Response(svg, { headers: { "content-type": "image/svg+xml", "cache-control": "public, s-maxage=1800, stale-while-revalidate=86400" } });
 }

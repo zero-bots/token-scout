@@ -451,7 +451,7 @@ export default function Page() {
                   <thead><tr><th>ID</th><th>Fact</th><th>Value</th><th>Source</th></tr></thead>
                   <tbody>
                     {res.facts.map((f) => (
-                      <tr key={f.id} id={f.id}><td className="mono">{f.id}</td><td>{f.label}</td><td className="mono">{f.value}</td><td><a href={f.source.url} target="_blank" rel="noreferrer">{f.source.name}</a></td></tr>
+                      <tr key={f.id} id={f.id}><td className="mono nowrap">{f.id}</td><td>{f.label}</td><td className="mono">{f.value}</td><td><a href={f.source.url} target="_blank" rel="noreferrer">{f.source.name}</a></td></tr>
                     ))}
                   </tbody>
                 </table>

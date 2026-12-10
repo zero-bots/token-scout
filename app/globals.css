@@ -145,3 +145,4 @@ a.ghost.btn{background:transparent;color:var(--ink);border:1px solid var(--line)
 @media (max-width:760px){.navlink{display:none!important}}
 table.nw td,table.nw th{white-space:nowrap}
 .card.head{position:relative;z-index:5}
+.nowrap{white-space:nowrap}
