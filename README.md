@@ -1,0 +1,95 @@
+# Token Scout by ZeroBots
+
+**Is this Solana token safe to touch?** Paste a token mint or a ticker. An agent gathers CoinGecko market and onchain data, reads the token's mint account on Solana, applies fixed risk rules and writes a short memo in which **every number links to the data behind it**.
+
+Live app: https://token-scout.vercel.app · Built for the Superteam × CoinGecko *Long Tail* hackathon, AI Agents track.
+
+![Token Scout result](docs/result.png)
+
+## Who it is for
+
+A retail buyer, or a community mod answering "is this token a rug?" in a group chat. Before buying, they want the facts that matter in one place: can the supply still be minted, can wallets be frozen, how thin is liquidity, who holds the supply, is anyone selling, are there copycat tokens with the same ticker. Token Scout answers in about two seconds and shows its sources.
+
+## What the agent does
+
+1. **Resolve** a ticker to a mint with CoinGecko onchain pool search (deepest liquidity wins) and list other tokens using the same ticker.
+2. **Gather in parallel** (each step logged in the visible "Agent steps" trace, retried on 429/5xx, and skipped, not fatal, if a source fails):
+   - CoinGecko onchain token data, token info (trust score, holders, holder distribution, honeypot flag, developer holding), top pools.
+   - The mint account on Solana via RPC: mint authority, freeze authority, Token-2022 extensions (permanent delegate, transfer fee, transfer hook, non-transferable), largest token accounts.
+   - Then, from what it found: recent trades and 30-day OHLCV of the deepest pool, the CoinGecko listing and same-category peers.
+3. **Number every fact** (`F1`, `F2`, …) with its source URL. The source links use public keyless endpoints, so anyone can click and see the raw data, and no key ever reaches the page.
+4. **Flag risks with fixed rules** (`lib/flags.js`): live mint or freeze authority, permanent delegate, transfer fee, honeypot, thin liquidity, top-10 concentration, very new pool, buys with no sells, big 24h move, volume far above liquidity, large developer holding, low trust score, ticker look-alikes.
+5. **Write the memo.** Claude (`claude-haiku-5-5`) gets only the numbered facts and flags and must copy every number exactly with its `[F#]`. A checker (`checkGrounding`) rejects the draft if any number is not in a fact or a line with a number has no citation; the agent asks for one rewrite, and otherwise falls back to a rule-based memo. The page never shows an unverified figure.
+6. **Watch.** Add a token to the watchlist; while the page is open the agent re-checks it every 5 minutes and raises alerts on price or liquidity drops, a jump in holder concentration, an authority that appears, or a new serious risk.
+7. **Scout my wallet.** Connect Phantom (read-only: only the public address is read, nothing is signed) and the agent checks your top holdings one by one.
+
+## How CoinGecko API is used
+
+CoinGecko data is the core of the product: every market figure, every pool, holder and trade fact comes from it.
+
+| Endpoint | Used for |
+|---|---|
+| `GET /onchain/search/pools?network=solana` | ticker → mint, look-alike tokens |
+| `GET /onchain/networks/solana/tokens/{mint}` | price, market cap, FDV, 24h volume, total liquidity |
+| `GET /onchain/networks/solana/tokens/{mint}/info` | GeckoTerminal trust score, holder count and distribution, honeypot, developer holding, categories, CoinGecko id |
+| `GET /onchain/networks/solana/tokens/{mint}/pools` | top pools, pool age, 24h buys/sells, locked liquidity |
+| `GET /onchain/networks/solana/tokens/{mint}/top_holders` | top-10 share (with a key) |
+| `GET /onchain/networks/solana/pools/{pool}/trades` | recent buys vs sells, distinct traders |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day` | 30-day change, distance from high, chart |
+| `GET /onchain/networks/solana/tokens/multi/{mints}` | prices for the connected wallet's tokens |
+| `GET /coins/{id}`, `/coins/categories/list`, `/coins/markets?category=` | listing check and same-category peers |
+
+With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=pro`) or the Demo API (`demo`). Without a key it uses the keyless public endpoints, so the app also runs for a judge with no key. Responses are cached for 60 seconds.
+
+## How Solana is used
+
+- **Onchain mint checks** through Solana JSON-RPC: `getAccountInfo` (jsonParsed) for mint authority, freeze authority, supply, token program and Token-2022 extensions; `getTokenLargestAccounts` for supply concentration.
+- **Wallet**: connect Phantom, then `getTokenAccountsByOwner` (SPL Token and Token-2022) lists your holdings so the agent can scout them. Read-only.
+- Every onchain fact links to the Solana Explorer page of the mint.
+
+## Run it
+
+```bash
+git clone https://github.com/zero-bots/token-scout
+cd token-scout
+npm install
+cp .env.example .env.local   # all keys optional
+npm run dev                  # http://localhost:3000
+npm test                     # 7 tests, no network needed
+```
+
+| Variable | Needed? | What it does |
+|---|---|---|
+| `COINGECKO_API_KEY` | optional | CoinGecko key; without it the keyless public endpoints are used |
+| `COINGECKO_API_PLAN` | optional | `pro` (default with a key) or `demo` |
+| `ANTHROPIC_API_KEY` | optional | Claude for the written memo; without it the rule-based memo is shown |
+| `SOLANA_RPC_URL` | optional | your RPC; defaults to the public mainnet endpoint |
+| `MEMO_DAILY_MAX`, `SCOUT_DAILY_MAX` | optional | daily caps (defaults 500 and 20000) |
+
+Deploy: import the repo in Vercel, add the variables you want, deploy. No database.
+
+## Reliability and safety
+
+- One failing source never stops a scout: it is retried, then skipped and marked in the trace.
+- Per-visitor and daily caps on scouts and AI memos keep a public demo cheap.
+- The model never sees a key, never computes a number and cannot change the flags; rules decide the risks.
+- Keys stay in server environment variables; citations use public URLs.
+- Not financial advice. Rules over public data can miss things.
+
+## Files
+
+- `lib/scout.js` the agent: resolve, gather, number facts, trace
+- `lib/flags.js` risk rules, verdict, watch diff
+- `lib/memo.js` memo prompt, grounding checker, retry and fallback
+- `lib/sources.js` endpoints, key switch, retrying cached fetch
+- `lib/wallet.js` read-only wallet holdings
+- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`)
+- `tests/` Node tests with a stubbed network
+
+## Built during the hackathon
+
+Everything in this repository was written from 10 December 2026. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
+
+Data attribution: on-chain data provided by [GeckoTerminal](https://www.geckoterminal.com), data provided by [CoinGecko](https://www.coingecko.com).
+
+License: MIT. Contact: contact@zerobots.network
