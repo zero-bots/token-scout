@@ -6,6 +6,10 @@ Live app: https://token-scout-zerobots.vercel.app · Built for the Superteam × 
 
 ![Token Scout result](docs/result.png)
 
+| A brand-new token: four flags at once | Every number has an ID and a source | Phone, light theme |
+|---|---|---|
+| ![Risky token](docs/risky.png) | ![Facts and sources](docs/sources.png) | ![Mobile](docs/mobile.png) |
+
 ## Who it is for
 
 A retail buyer, or a community mod answering "is this token a rug?" in a group chat. Before buying, they want the facts that matter in one place: can the supply still be minted, can wallets be frozen, how thin is liquidity, who holds the supply, is anyone selling, are there copycat tokens with the same ticker. Token Scout answers in about two seconds and shows its sources.
@@ -55,7 +59,7 @@ cd token-scout
 npm install
 cp .env.example .env.local   # all keys optional
 npm run dev                  # http://localhost:3000
-npm test                     # 7 tests, no network needed
+npm test                     # 8 tests, no network needed
 ```
 
 | Variable | Needed? | What it does |
@@ -70,7 +74,7 @@ Deploy: import the repo in Vercel, add the variables you want, deploy. No databa
 
 ## Reliability and safety
 
-- One failing source never stops a scout: it is retried, then skipped and marked in the trace.
+- One failing source never stops a scout: it is retried, then skipped and marked in the trace. If the market source itself is rate-limited, the scout stops and says so instead of reporting "no risks".
 - Per-visitor and daily caps on scouts and AI memos keep a public demo cheap.
 - The model never sees a key, never computes a number and cannot change the flags; rules decide the risks.
 - Keys stay in server environment variables; citations use public URLs.

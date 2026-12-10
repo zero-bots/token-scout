@@ -96,3 +96,11 @@ test("rules leave a clean token alone", () => {
   assert.deepEqual(f.map((x) => x.code), ["authorities_revoked"]);
   assert.equal(verdict(f).level, "ok");
 });
+
+test("a rate-limited market source stops the scout instead of reporting no risks", async () => {
+  const f = async (url, init) => init?.method === "POST"
+    ? { ok: true, status: 200, json: async () => ({ result: { value: { data: { program: "spl-token", parsed: { type: "mint", info: { decimals: 6, supply: "1", mintAuthority: null, freezeAuthority: null } } } } } }) }
+    : { ok: false, status: 429, json: async () => ({}) };
+  const r = await scout(MINT, { fetchImpl: f, ttl: 0, tries: 1 });
+  assert.match(r.error, /rate-limiting/);
+});

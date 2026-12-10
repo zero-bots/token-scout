@@ -11,6 +11,6 @@ export async function GET(req) {
   const why = allow(ipOf(req));
   if (why) return Response.json({ error: why === "day" ? "Daily limit reached. Try again tomorrow." : "Too many checks from you this hour. Try again later." }, { status: 429 });
   const r = await scout(q);
-  if (r.error) return Response.json(r, { status: 404 });
+  if (r.error) return Response.json(r, { status: r.busy ? 503 : 404 });
   return Response.json({ ...r, memo: templateMemo(r), memoBy: "template" });
 }
