@@ -60,7 +60,7 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 
 ## What other checkers look at, and what we skip
 
-Checked against RugCheck, GMGN, Birdeye's security tab, SolSniffer and De.Fi: we cover mint and freeze authority, Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable), top-holder concentration, developer holding (GeckoTerminal), honeypot flag (GeckoTerminal), LP burned / locked / unlocked, funding clusters, bundles, snipers, fresh wallets, sell route and mutable metadata. Not done: the lock end date inside Streamflow contracts (the locker is named and linked), whether the developer already sold (needs the creator's full trade history), insider networks deeper than one funding hop, and creator history across other tokens.
+Popular Solana token checkers (RugCheck, GMGN, Birdeye security, SolSniffer, De.Fi) commonly show these; Token Scout now covers mint and freeze authority, Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable), top-holder concentration, developer holding (GeckoTerminal), honeypot flag (GeckoTerminal), LP burned / locked / unlocked, funding clusters, bundles, snipers, fresh wallets, sell route and mutable metadata. Not done: the lock end date inside Streamflow contracts (the locker is named and linked), whether the developer already sold (needs the creator's full trade history), insider networks deeper than one funding hop, and creator history across other tokens.
 
 ## Run it
 
