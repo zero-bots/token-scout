@@ -146,3 +146,5 @@ a.ghost.btn{background:transparent;color:var(--ink);border:1px solid var(--line)
 table.nw td,table.nw th{white-space:nowrap}
 .card.head{position:relative;z-index:5}
 .nowrap{white-space:nowrap}
+.dist{margin-top:14px}.dist .bar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:8px 0;background:var(--line)}
+.dist .bar span{display:block;height:100%}

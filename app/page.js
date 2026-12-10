@@ -45,15 +45,33 @@ function Memo({ text }) {
   );
 }
 
-function Spark({ points }) {
+function Spark({ points, marks = [] }) {
   if (!points || points.length < 2) return null;
   const ys = points.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys);
   const d = points.map((p, i) => `${(i / (points.length - 1)) * 300},${70 - ((p[1] - lo) / (hi - lo || 1)) * 64 - 3}`).join(" L");
   const up = ys.at(-1) >= ys[0];
+  const t0 = points[0][0], t1 = points.at(-1)[0] + 86400e3;
+  const dots = marks.filter((m) => m.at >= t0 && m.at <= t1).map((m) => ({ ...m, x: ((m.at - t0) / (t1 - t0)) * 300 }));
   return (
     <svg className="spark" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label={`${points.length}-day price, ${up ? "up" : "down"}`}>
       <path d={`M${d}`} fill="none" stroke={up ? "var(--lime)" : "var(--coral)"} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      {dots.map((m, i) => <line key={i} x1={m.x} x2={m.x} y1="0" y2="70" stroke={m.dir === "buy" ? "var(--lime)" : "var(--coral)"} strokeDasharray="3 3" vectorEffect="non-scaling-stroke"><title>{`Creator ${m.dir === "buy" ? "bought" : "sold"}${m.pct != null ? ` ${m.pct.toFixed(2)}% of supply` : ""}, ${new Date(m.at).toLocaleString()}`}</title></line>)}
     </svg>
+  );
+}
+
+const DIST = { top_10: "Top 10", "11_20": "11–20", "21_30": "21–30", "11_30": "11–30", "21_40": "21–40", "31_50": "31–50", "41_50": "41–50", rest: "Everyone else" };
+/** Share of supply by holder rank, from CoinGecko onchain token info. */
+function Dist({ d }) {
+  const parts = Object.entries(d).map(([k, v]) => [DIST[k] || k.replace("_", "–"), Number(v)]).filter(([, v]) => v > 0);
+  if (!parts.length) return null;
+  const col = ["var(--coral)", "var(--amber)", "#7aa2ff", "var(--lime)", "var(--mute)"];
+  return (
+    <div className="dist" role="img" aria-label={parts.map(([k, v]) => `${k}: ${v.toFixed(1)}%`).join(", ")}>
+      <h4>Supply by holder rank <small>CoinGecko onchain</small></h4>
+      <div className="bar">{parts.map(([k, v], i) => <span key={k} style={{ width: `${v}%`, background: col[i % col.length] }} />)}</div>
+      <p className="meta">{parts.map(([k, v], i) => <span key={k}><i className="dot" style={{ background: col[i % col.length] }} /> {k} {v.toFixed(1)}%{i < parts.length - 1 ? " · " : ""}</span>)}</p>
+    </div>
   );
 }
 
@@ -253,6 +271,9 @@ export default function Page() {
                 <button className="ghost" onClick={toggleWatch} aria-pressed={watching}>{watching ? "Watching ✓" : "Watch"}</button>
                 <button className="ghost" onClick={share} disabled={shareMsg === "…"}>Share</button>
                 <button className="ghost" onClick={() => setCmpOpen((x) => !x)} aria-expanded={cmpOpen}>Compare</button>
+                {[["Jupiter", `https://jup.ag/swap/SOL-${res.mint}`], ["Phantom", `https://phantom.app/ul/browse/${encodeURIComponent(`https://jup.ag/swap/SOL-${res.mint}`)}?ref=${encodeURIComponent("https://scout.zerobots.network")}`]].map(([n, href]) => (
+                  <a key={n} className="ghost btn" href={href} target="_blank" rel="noreferrer" title={`Open the swap page in ${n}. Token Scout signs nothing.`} onClick={(e) => { const k = res.flags.filter((f) => f.level === "high").length; if (k && !confirm(`Token Scout found ${k} serious risk${k === 1 ? "" : "s"} for ${res.token.symbol}. Open ${n} anyway?`)) e.preventDefault(); }}>{n} ↗</a>
+                ))}
               </div>
             </section>
 
@@ -342,6 +363,7 @@ export default function Page() {
                   <section className="card">
                     <h3>Bubble map <small>top holder wallets and who funded them</small></h3>
                     <BubbleMap wallets={res.extra.wallets} />
+                    {res.extra.dist && <Dist d={res.extra.dist} />}
                     <Facts F={F} keys={["top10", "top10Real", "walletsChecked", "cluster", "cluster2", "bundle", "early", "snipersExit", "fresh"]} />
                   </section>
                 )}
@@ -395,14 +417,14 @@ export default function Page() {
                 </section>
                 <section className="card">
                   <h3>Token and project <small>metadata, website, socials</small></h3>
-                  <Facts F={F} keys={["meta", "metaChanges", "mintAuth", "freezeAuth", "program", "ext", "hookUpgrade", "defaultState", "copycat", "siteUp", "domainAge", "socials", "tgMembers", "github"]} />
+                  <Facts F={F} keys={["meta", "metaChanges", "mintAuth", "freezeAuth", "program", "ext", "hookUpgrade", "defaultState", "copycat", "metaHost", "siteUp", "domainAge", "socials", "tgMembers", "github"]} />
                 </section>
               </div>
             )}
 
             {tab === "market" && (
               <div className="grid">
-                {res.chart?.length > 1 && <section className="card"><h3>{res.chart.length}-day price <small>largest pool</small></h3><Spark points={res.chart} /></section>}
+                {res.chart?.length > 1 && <section className="card"><h3>{res.chart.length}-day price <small>largest pool</small></h3><Spark points={res.chart} marks={res.extra?.dev?.trades || []} />{res.extra?.dev?.trades?.some((m) => m.at >= res.chart[0][0]) && <p className="meta">Dashed lines: the creator wallet's buys (green) and sells (red), from its last {res.extra.dev.scanned} transactions.</p>}</section>}
               <section className="card">
                 <h3>Top pools</h3>
                 <div className="scroll"><table>
