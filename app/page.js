@@ -243,7 +243,7 @@ export default function Page() {
                       ))}</tbody>
                     </table></div>
                   ) : <p className="meta">{res.holders.checked} top holder wallets checked: no shared funder, no same-block buys.</p>)}
-                  {!res.holders && <p className="meta">Holder wallets were not checked (no holder list from the data sources).</p>}
+                  {!res.holders && <p className="meta">Holder wallets were not checked this time (no holder list, or the Solana RPC was busy).</p>}
                   {res.lp?.kind === "lp" && <p className="meta">LP of the largest pool ({res.lp.dex}): {res.lp.burned.toFixed(1)}% burned{res.lp.holdersUnread ? `, ${res.lp.unknown.toFixed(1)}% not checked` : `, ${res.lp.locked.toFixed(1)}% locked, ${res.lp.wallet.toFixed(1)}% in wallets${res.lp.program > 0.05 ? `, ${res.lp.program.toFixed(1)}% in other programs` : ""}`}.</p>}
                   {res.lp && res.lp.kind !== "lp" && res.lp.dex && <p className="meta">Largest pool: {res.lp.dex}{res.lp.kind === "positions" ? " (liquidity positions, no LP token to burn or lock)" : res.lp.kind === "curve" ? " (bonding curve, no LP)" : ""}.</p>}
                 </section>

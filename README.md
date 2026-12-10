@@ -49,7 +49,18 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 
 - **Onchain mint checks** through Solana JSON-RPC: `getAccountInfo` (jsonParsed) for mint authority, freeze authority, supply, token program and Token-2022 extensions; `getTokenLargestAccounts` for supply concentration.
 - **Wallet**: connect Phantom, then `getTokenAccountsByOwner` (SPL Token and Token-2022) lists your holdings so the agent can scout them. Read-only.
-- Every onchain fact links to the Solana Explorer page of the mint.
+- **Holder wallet clusters**: the top holders (CoinGecko top holders, else `getTokenLargestAccounts`, else `getProgramAccounts` for small tokens) are filtered to plain wallets (owned by the System Program, so pools and program vaults drop out). For up to 12 wallets: `getSignaturesForAddress` + `getTransaction` on the oldest transaction finds **who first funded the wallet** and **how old it is**; the oldest transaction of the wallet's token account gives the **block it first got the token**. Groups shown: wallets with the same funder, wallets that got the token in the same block (bundle), wallets from the token's first 3 blocks (snipers, only when the token's first transaction is reachable) and wallets under 7 days old. A funder with 1000+ transactions is marked as a busy wallet (often an exchange) and counts as weaker evidence.
+- **LP status of the largest pool**: the pool account is read from its program. For Raydium AMM v4, Raydium CPMM and PumpSwap the pool records the LP it minted, so `burned = minted − current LP supply`; the rest is classified by who holds it: known lockers (Streamflow, Raydium LP lock, Jupiter Lock), plain wallets (can be withdrawn) or other programs. Concentrated-liquidity pools (Raydium CLMM, Orca Whirlpool, Meteora DLMM, Meteora DAMM v2) have no LP token, and pump.fun / Meteora bonding curves have no LP: the app says so instead of guessing.
+- **Token metadata**: the Metaplex metadata account (PDA derived in `lib/solana.js`) or the Token-2022 metadata extension shows whether name, symbol and logo can still be changed.
+- Every onchain fact links to the Solana Explorer or Solscan page it comes from.
+
+## Also checked: sell quote
+
+- **Jupiter** quote API: quote a 0.05 SOL buy, then quote selling what it returns. No route back, or a large loss, is flagged. This is a quote, not a simulated transaction, so a transfer hook that blocks sells at execution time is covered only by the separate Token-2022 extension check.
+
+## What other checkers look at, and what we skip
+
+Checked against RugCheck, GMGN, Birdeye's security tab, SolSniffer and De.Fi: we cover mint and freeze authority, Token-2022 extensions (permanent delegate, transfer hook, transfer fee, non-transferable), top-holder concentration, developer holding (GeckoTerminal), honeypot flag (GeckoTerminal), LP burned / locked / unlocked, funding clusters, bundles, snipers, fresh wallets, sell route and mutable metadata. Not done: the lock end date inside Streamflow contracts (the locker is named and linked), whether the developer already sold (needs the creator's full trade history), insider networks deeper than one funding hop, and creator history across other tokens.
 
 ## Run it
 
@@ -59,7 +70,7 @@ cd token-scout
 npm install
 cp .env.example .env.local   # all keys optional
 npm run dev                  # http://localhost:3000
-npm test                     # 8 tests, no network needed
+npm test                     # 14 tests, no network needed
 ```
 
 | Variable | Needed? | What it does |
@@ -67,7 +78,7 @@ npm test                     # 8 tests, no network needed
 | `COINGECKO_API_KEY` | optional | CoinGecko key; without it the keyless public endpoints are used |
 | `COINGECKO_API_PLAN` | optional | `pro` (default with a key) or `demo` |
 | `ANTHROPIC_API_KEY` | optional | Claude for the written memo; without it the rule-based memo is shown |
-| `SOLANA_RPC_URL` | optional | your RPC; defaults to the public mainnet endpoint |
+| `SOLANA_RPC_URL` | recommended | your RPC (a free Helius or QuickNode URL); the public endpoint rate-limits the holder and LP checks |
 | `MEMO_DAILY_MAX`, `SCOUT_DAILY_MAX` | optional | daily caps (defaults 500 and 20000) |
 
 Deploy: import the repo in Vercel, add the variables you want, deploy. No database.
@@ -86,13 +97,17 @@ Deploy: import the repo in Vercel, add the variables you want, deploy. No databa
 - `lib/flags.js` risk rules, verdict, watch diff
 - `lib/memo.js` memo prompt, grounding checker, retry and fallback
 - `lib/sources.js` endpoints, key switch, retrying cached fetch
+- `lib/deep.js` holder clusters, LP status, Jupiter sell quote, metadata
+- `lib/solana.js` base58, account decoding, PDA derivation, Metaplex metadata
 - `lib/wallet.js` read-only wallet holdings
 - `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`)
 - `tests/` Node tests with a stubbed network
 
 ## Built during the hackathon
 
-Everything in this repository was written from 10 December 2026. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
+Everything in this repository was written from 10 December 2026.
+
+**Built after first submission (10 Dec):** holder wallet clusters, LP burned/locked status, the Jupiter sell quote and the metadata check were added on 11 December 2026, after users on X asked for clustering and LP lock checks. It is a new, separate product from ZeroBots (an anti-bot quest platform on BNB Chain); it reuses only the ZeroBots brand.
 
 Data attribution: on-chain data provided by [GeckoTerminal](https://www.geckoterminal.com), data provided by [CoinGecko](https://www.coingecko.com).
 
