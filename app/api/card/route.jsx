@@ -1,15 +1,19 @@
 import { ImageResponse } from "next/og";
 import { scout, MINT_RE } from "../../../lib/scout.js";
 import { verdict } from "../../../lib/flags.js";
+import { limiter, ipOf } from "../../../lib/limit.js";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+// Scouts are not cheap; the CDN cache absorbs repeats, this caps one visitor's cache misses.
+const allow = limiter({ perHour: 120, perDay: 600, daily: 20000 });
 const COLOR = { high: "#FF6B5B", medium: "#FFB547", ok: "#C6F432", info: "#8A94A6" };
 
 // The share picture: token, verdict, the top flags. Built from a fresh server-side scout.
 export async function GET(req) {
   const q = new URL(req.url).searchParams.get("q") || "";
   if (!MINT_RE.test(q)) return new Response("bad mint", { status: 400 });
+  if (allow(ipOf(req))) return new Response("rate limited", { status: 429 });
   const r = await scout(q);
   if (r.error) return new Response("not found", { status: 404 });
   const v = verdict(r.flags);

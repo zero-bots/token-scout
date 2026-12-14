@@ -148,3 +148,5 @@ table.nw td,table.nw th{white-space:nowrap}
 .nowrap{white-space:nowrap}
 .dist{margin-top:14px}.dist .bar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:8px 0;background:var(--line)}
 .dist .bar span{display:block;height:100%}
+.chip.risky{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 55%,var(--line))}
+.loading small{display:block;margin-top:6px;color:var(--dim)}

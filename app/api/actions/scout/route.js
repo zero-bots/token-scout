@@ -2,9 +2,12 @@
 // wallet extension to scout a token inline. Read-only: the button only opens the report, nothing is signed.
 import { scout, MINT_RE } from "../../../../lib/scout.js";
 import { verdict } from "../../../../lib/flags.js";
+import { limiter, ipOf } from "../../../../lib/limit.js";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+// Scouts are not cheap; the CDN cache absorbs repeats, this caps one visitor's cache misses.
+const allow = limiter({ perHour: 120, perDay: 600, daily: 20000 });
 const SITE = "https://scout.zerobots.network";
 const H = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT,OPTIONS", "access-control-allow-headers": "Content-Type, Authorization, Content-Encoding, Accept-Encoding, X-Action-Version, X-Blockchain-Ids", "access-control-expose-headers": "X-Action-Version, X-Blockchain-Ids", "x-action-version": "2.4", "x-blockchain-ids": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" };
 const json = (b, s = 200) => Response.json(b, { status: s, headers: H });
@@ -12,6 +15,7 @@ const json = (b, s = 200) => Response.json(b, { status: s, headers: H });
 export async function GET(req) {
   const mint = new URL(req.url).searchParams.get("mint");
   if (mint && MINT_RE.test(mint)) {
+    if (allow(ipOf(req))) return json({ message: "Too many requests. Try again later." }, 429);
     const r = await scout(mint);
     if (!r.error) {
       const v = verdict(r.flags);

@@ -4,6 +4,23 @@
 
 Live app: https://scout.zerobots.network · Demo video (2:19): https://youtu.be/84gb_l0JV_s · Built for the Superteam × CoinGecko *Long Tail* hackathon, AI Agents track.
 
+## Judge in 60 seconds
+
+No install, no key, no wallet needed.
+
+1. Open https://scout.zerobots.network and click **Risky: LIBRA** (the token that collapsed in February 2025). It comes back red: top-10 holders own about 99% of supply and Jupiter finds no route to sell. Click **BONK** or **JUP** to compare with a cleaner token.
+2. Click any `F#` in the memo: it jumps to the fact, and every fact links to the public CoinGecko, GeckoTerminal, Solana Explorer or Jupiter URL it came from.
+3. Click **Launched minutes ago** for the riskiest of the newest Solana pools right now, or open the [rug radar](https://scout.zerobots.network/radar).
+4. Open the [case files](https://scout.zerobots.network/cases): real tokens saved exactly as Token Scout reported them (scanned 14 Dec 2026, 23:12–23:15 UTC), e.g. a token whose creator had already sold 100% of the launch bag in its first hour. Each one links to the full saved JSON and to a live re-run.
+5. Call it as an agent tool (MCP):
+
+```bash
+curl -s https://scout.zerobots.network/api/mcp -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scout_token","arguments":{"token":"JUP"}}}'
+```
+
+A token's first check takes about 10–20 seconds (around 30 calls to CoinGecko, Solana RPC and Jupiter; the page counts the seconds). A repeat within a minute comes from cache in about a second. Watchlist alerts run only while a page with the watchlist is open; there is no background job.
+
 ![Token Scout result](docs/result.png)
 
 | A brand-new token: four flags at once | Every number has an ID and a source | Phone, light theme |
@@ -12,7 +29,7 @@ Live app: https://scout.zerobots.network · Demo video (2:19): https://youtu.be/
 
 ## Who it is for
 
-A retail buyer, or a community mod answering "is this token a rug?" in a group chat. Before buying, they want the facts that matter in one place: can the supply still be minted, can wallets be frozen, how thin is liquidity, who holds the supply, is anyone selling, are there copycat tokens with the same ticker. Token Scout answers in about two seconds and shows its sources.
+A retail buyer, or a community mod answering "is this token a rug?" in a group chat. Before buying, they want the facts that matter in one place: can the supply still be minted, can wallets be frozen, how thin is liquidity, who holds the supply, is anyone selling, are there copycat tokens with the same ticker. Token Scout answers in 10–20 seconds on a token's first check (about a second when cached) and shows its sources.
 
 ## What the agent does
 
@@ -66,7 +83,7 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 - **Website:** domain registration date from the registry's RDAP server; listed socials.
 - **Token-2022:** transfer fee, permanent delegate, non-transferable, default frozen accounts, transfer hook and whether its program can be upgraded.
 - **Since your last scan:** the page remembers the last result per token in your browser and lists what changed.
-- **Watchlist alerts:** re-checked every 5 minutes while the page is open; LP pulled, LP leaving a locker, creator selling and new serious risks raise alerts, also sent to Telegram via [@ZeroBotsScoutBot](https://t.me/ZeroBotsScoutBot) (`/scout <token>` works in the bot too).
+- **Watchlist alerts:** re-checked every 5 minutes, only while the page is open (no background job, so nothing runs when the tab is closed); LP pulled, LP leaving a locker, creator selling and new serious risks raise alerts, also sent to Telegram via [@ZeroBotsScoutBot](https://t.me/ZeroBotsScoutBot) (`/scout <token>` works in the bot too).
 - **Scan my wallet:** read-only, lists the tokens in a Phantom wallet and scouts up to 20 of them, riskiest first. It never asks to sign anything.
 - **Memo languages:** English, Vietnamese, Spanish, Chinese, Indonesian, Korean; the same number checker applies.
 - **Share card:** `/s/<mint>` gives X and Telegram a picture of the verdict and top flags.
@@ -84,6 +101,12 @@ With `COINGECKO_API_KEY` set, the server calls the Pro API (`COINGECKO_API_PLAN=
 - **Creator buys and sells on the price chart** (from the creator wallet's last 40 transactions), **supply by holder rank** (CoinGecko onchain), **where the name/logo file is stored** (IPFS / Arweave vs a normal web address that can be changed), and **Jupiter / Phantom links** that warn first when serious risks were found (links only; nothing is signed).
 - **Rug radar** (`/radar`): the newest Solana pools with a quick check, cached 5 minutes. **Watchlist page** (`/watch`).
 - **Solana Action / Blink** at `/api/actions/scout` (read-only, opens the report), **badge** at `/api/badge?q=MINT`, **browser extension** in `extension/` (load unpacked), **Telegram group mode**: paste a mint in a group and @ZeroBotsScoutBot replies (once per mint per 10 minutes).
+
+## Round 4 (15 December)
+
+- **Case files** (`/cases`): real tokens saved as Token Scout reported them, with scan time, flags, key facts with sources, the full saved JSON, and a live re-run link.
+- **Risky one-click examples**: LIBRA, and the riskiest brand-new pool from the rug radar.
+- The page counts seconds while a check runs; link previews (Open Graph / X card) for the home page; rate limits on the badge, share card and Blink routes.
 
 ## What is not built
 
@@ -138,7 +161,7 @@ Deploy: import the repo in Vercel, add the variables you want, deploy. No databa
 - `lib/telegram.js` alert bot helpers
 - `lib/solana.js` base58, account decoding, PDA derivation, Metaplex metadata
 - `lib/wallet.js` read-only wallet holdings
-- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`, `/api/card`, `/api/mcp`, `/api/telegram`, `/api/ask`, `/api/radar`, `/api/badge`, `/api/actions/scout`); pages `/radar`, `/watch`
+- `app/` Next.js page and API routes (`/api/scout`, `/api/memo`, `/api/wallet`, `/api/card`, `/api/mcp`, `/api/telegram`, `/api/ask`, `/api/radar`, `/api/badge`, `/api/actions/scout`); pages `/radar`, `/watch`, `/cases` (saved reports in `public/cases/`)
 - `extension/` Chrome extension (Manifest V3)
 - `tests/` Node tests with a stubbed network (21)
 

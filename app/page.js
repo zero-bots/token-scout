@@ -4,6 +4,13 @@ import { verdict, diff } from "../lib/flags.js";
 import { Score, Facts, BubbleMap, Ask, toMarkdown } from "./parts.js";
 
 const EXAMPLES = [["BONK", "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"], ["JUP", "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"], ["WIF", "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"]];
+const RISKY = ["LIBRA", "Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU"]; // the Feb 2025 LIBRA collapse: still scores red
+// Counts seconds while a scout runs, so a 10-20 s first check does not look frozen.
+function Elapsed() {
+  const [s, setS] = useState(0);
+  useEffect(() => { const id = setInterval(() => setS((x) => x + 1), 1000); return () => clearInterval(id); }, []);
+  return <b className="mono" aria-hidden>{s} s</b>;
+}
 const WATCH_KEY = "ts.watch.v1";
 const WATCH_EVERY = 5 * 60e3;
 const LAST_KEY = "ts.last.v1"; // last snapshot per mint, for "what changed since your last scan"
@@ -226,6 +233,7 @@ export default function Page() {
         <a className="brand" href="/"><span className="mark" aria-hidden /> Token Scout <em>by ZeroBots</em></a>
         <nav>
           <a className="ghost btn navlink" href="/radar">Rug radar</a>
+          <a className="ghost btn navlink" href="/cases">Case files</a>
           <a className="ghost btn navlink" href="/watch">Watchlist</a>
           <button className="ghost icon" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} title={theme === "dark" ? "Light theme" : "Dark theme"}>
             {theme === "dark"
@@ -245,11 +253,14 @@ export default function Page() {
             <input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Mint address or ticker, e.g. BONK" autoComplete="off" spellCheck={false} />
             <button disabled={busy}>{busy ? "Scouting…" : "Scout"}</button>
           </form>
-          <p className="ex">Try: {EXAMPLES.map(([s, m]) => <button key={s} className="chip" onClick={() => run(m)}>{s}</button>)}</p>
+          <p className="ex">Try: {EXAMPLES.map(([s, m]) => <button key={s} className="chip" onClick={() => run(m)}>{s}</button>)}
+            <button className="chip risky" onClick={() => run(RISKY[1])} title="A real token that collapsed in Feb 2025">Risky: {RISKY[0]}</button>
+            <button className="chip risky" title="The riskiest of the newest Solana pools on the rug radar" onClick={async () => { const d = await fetch("/api/radar").then((r) => r.json()).catch(() => null); if (d?.rows?.[0]) run(d.rows[0].mint); else setErr("The rug radar is busy. Try again in a minute."); }}>Launched minutes ago</button>
+            {" "}· <a href="/cases">Case files</a></p>
         </section>
 
         {err && <p className="err" role="alert">{err}</p>}
-        {busy && !res && <div className="card loading" aria-live="polite">Running checks: price, pools, holders, trades, the mint on Solana, holder wallets, LP, a sell quote, comparables…</div>}
+        {busy && !res && <div className="card loading" aria-live="polite">Running checks (<Elapsed />): price, pools, holders, trades, the mint on Solana, holder wallets, LP, a sell quote, comparables… <small>A token's first check takes about 10–20 s; a repeat within a minute comes from cache.</small></div>}
 
         {res && (
           <div className="result">
@@ -533,7 +544,7 @@ export default function Page() {
 
       <footer>
         <p>Token Scout is a research tool, not financial advice. Flags come from fixed rules over public data and can miss things.</p>
-        <p><a href="/radar">Rug radar</a> · <a href="/watch">Watchlist</a> · <a href="https://github.com/zero-bots/token-scout" target="_blank" rel="noreferrer">Source (MIT)</a> · <a href="https://zerobots.network" target="_blank" rel="noreferrer">ZeroBots</a> · Powered by <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noreferrer">CoinGecko API</a></p>
+        <p><a href="/radar">Rug radar</a> · <a href="/cases">Case files</a> · <a href="/watch">Watchlist</a> · <a href="https://github.com/zero-bots/token-scout" target="_blank" rel="noreferrer">Source (MIT)</a> · <a href="https://zerobots.network" target="_blank" rel="noreferrer">ZeroBots</a> · Powered by <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noreferrer">CoinGecko API</a></p>
       </footer>
     </>
   );

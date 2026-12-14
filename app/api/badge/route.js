@@ -1,8 +1,11 @@
 import { scout, MINT_RE } from "../../../lib/scout.js";
 import { verdict } from "../../../lib/flags.js";
+import { limiter, ipOf } from "../../../lib/limit.js";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+// Scouts are not cheap; the CDN cache absorbs repeats, this caps one visitor's cache misses.
+const allow = limiter({ perHour: 120, perDay: 600, daily: 20000 });
 const COLOR = { high: "#FF6B5A", medium: "#FFC24B", ok: "#C6FF3D" };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -10,6 +13,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export async function GET(req) {
   const q = new URL(req.url).searchParams.get("q") || "";
   if (!MINT_RE.test(q)) return new Response("bad mint", { status: 400 });
+  if (allow(ipOf(req))) return new Response("rate limited", { status: 429 });
   const r = await scout(q);
   const v = r.error ? { level: "medium", text: "not found" } : verdict(r.flags);
   const right = r.error ? v.text : `${v.text}${r.score ? ` · ${r.score.score}/100` : ""}`;

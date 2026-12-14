@@ -1,0 +1,444 @@
+[
+ {
+  "mint": "9GeTHBPtroU8UDtFvNq2BVz8dPAGmhCJ5WGgVft8Ydzj",
+  "name": "Christmas World",
+  "symbol": "CHRISTMA",
+  "at": "2026-12-14T23:14:00.898Z",
+  "note": "Picked from the rug radar under an hour after its pool opened.",
+  "score": 0,
+  "verdict": {
+   "level": "high",
+   "text": "6 serious risks"
+  },
+  "flags": [
+   {
+    "level": "high",
+    "text": "Very thin liquidity ($4.62): a small sale moves the price a lot."
+   },
+   {
+    "level": "high",
+    "text": "The main pool is very new: under 1 hour old."
+   },
+   {
+    "level": "medium",
+    "text": "Price moved -95.7% in 24h."
+   },
+   {
+    "level": "medium",
+    "text": "Low GeckoTerminal trust score (20/100)."
+   },
+   {
+    "level": "high",
+    "text": "2 top holders got the token in the same block and hold 14.9%: a bundled buy."
+   },
+   {
+    "level": "high",
+    "text": "A small buy and sell back loses 82.4%: high tax or very thin pool."
+   }
+  ],
+  "facts": [
+   {
+    "id": "F3",
+    "label": "Total liquidity in pools",
+    "value": "$4.62",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Top Pools",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/9GeTHBPtroU8UDtFvNq2BVz8dPAGmhCJ5WGgVft8Ydzj/pools"
+    }
+   },
+   {
+    "id": "F6",
+    "label": "24h price change (largest pool)",
+    "value": "-95.7%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/7fm6krE2KvsQXzYPBYF2H6XCXrwHM8oayxeEp79DfKxb"
+    }
+   },
+   {
+    "id": "F5",
+    "label": "Largest pool age",
+    "value": "under 1 hour",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/7fm6krE2KvsQXzYPBYF2H6XCXrwHM8oayxeEp79DfKxb"
+    }
+   },
+   {
+    "id": "F31",
+    "label": "Creator sold of the launch bag",
+    "value": "100.0% (got 0.11% at launch)",
+    "source": {
+     "name": "Solana RPC · wallet history",
+     "url": "https://solscan.io/account/7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs"
+    }
+   },
+   {
+    "id": "F25",
+    "label": "Selling $1,000 now returns",
+    "value": "$1.14 (-99.9%)",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-9GeTHBPtroU8UDtFvNq2BVz8dPAGmhCJ5WGgVft8Ydzj"
+    }
+   },
+   {
+    "id": "F23",
+    "label": "Buy then sell quote on Jupiter (not a simulated trade)",
+    "value": "0.05 SOL in, 0.0088 SOL back (-82.4%)",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-9GeTHBPtroU8UDtFvNq2BVz8dPAGmhCJ5WGgVft8Ydzj"
+    }
+   }
+  ]
+ },
+ {
+  "mint": "4uQUbc2QQe8yf6qTDETVZW2gGnn3N2bFH3tyGUUjpump",
+  "name": "DAVISON",
+  "symbol": "M$DCOIN",
+  "at": "2026-12-14T23:14:13.364Z",
+  "note": "Picked from the rug radar minutes after launch, still on the pump.fun curve.",
+  "score": 0,
+  "verdict": {
+   "level": "high",
+   "text": "5 serious risks"
+  },
+  "flags": [
+   {
+    "level": "high",
+    "text": "Very thin liquidity ($20.35): a small sale moves the price a lot."
+   },
+   {
+    "level": "high",
+    "text": "The main pool is very new: under 1 hour old."
+   },
+   {
+    "level": "medium",
+    "text": "Price moved -98.8% in 24h."
+   },
+   {
+    "level": "medium",
+    "text": "Low GeckoTerminal trust score (20/100)."
+   },
+   {
+    "level": "high",
+    "text": "Wallets that got the token in its first 3 blocks still hold 35.1%."
+   },
+   {
+    "level": "high",
+    "text": "Jupiter quotes a buy but finds no route to sell back: selling may be blocked, or the pool is nearly empty."
+   }
+  ],
+  "facts": [
+   {
+    "id": "F3",
+    "label": "Total liquidity in pools",
+    "value": "$20.35",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Top Pools",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/4uQUbc2QQe8yf6qTDETVZW2gGnn3N2bFH3tyGUUjpump/pools"
+    }
+   },
+   {
+    "id": "F6",
+    "label": "24h price change (largest pool)",
+    "value": "-98.8%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/51DZaAGHBYjeQuTiPhz3umZmhdG2dQSuzvsh1Aq9ZMRN"
+    }
+   },
+   {
+    "id": "F5",
+    "label": "Largest pool age",
+    "value": "under 1 hour",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/51DZaAGHBYjeQuTiPhz3umZmhdG2dQSuzvsh1Aq9ZMRN"
+    }
+   },
+   {
+    "id": "F24",
+    "label": "Selling $1,000 now returns",
+    "value": "no route",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-4uQUbc2QQe8yf6qTDETVZW2gGnn3N2bFH3tyGUUjpump"
+    }
+   },
+   {
+    "id": "F22",
+    "label": "Buy then sell quote on Jupiter (not a simulated trade)",
+    "value": "buy route found, no sell route",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-4uQUbc2QQe8yf6qTDETVZW2gGnn3N2bFH3tyGUUjpump"
+    }
+   },
+   {
+    "id": "F20",
+    "label": "Top holders who got the token in its first 3 blocks",
+    "value": "1 wallet holds 35.1%",
+    "source": {
+     "name": "Solana RPC · block",
+     "url": "https://solscan.io/block/481587181"
+    }
+   }
+  ]
+ },
+ {
+  "mint": "5vGFtznAppKHvfeYxsChh18ZjQWmf5pzQFA3ZSkpump",
+  "name": "Sleeping Bitcoin",
+  "symbol": "AWAKE",
+  "at": "2026-12-14T23:14:25.206Z",
+  "note": "Picked from the rug radar minutes after launch, still on the pump.fun curve.",
+  "score": 0,
+  "verdict": {
+   "level": "high",
+   "text": "5 serious risks"
+  },
+  "flags": [
+   {
+    "level": "high",
+    "text": "Very thin liquidity ($1.1K): a small sale moves the price a lot."
+   },
+   {
+    "level": "high",
+    "text": "The main pool is very new: under 1 hour old."
+   },
+   {
+    "level": "medium",
+    "text": "Price moved -77.7% in 24h."
+   },
+   {
+    "level": "high",
+    "text": "Wallets that got the token in its first 3 blocks still hold 49.9%."
+   },
+   {
+    "level": "high",
+    "text": "Jupiter quotes a buy but finds no route to sell back: selling may be blocked, or the pool is nearly empty."
+   },
+   {
+    "level": "high",
+    "text": "Jupiter finds no route to sell $1,000 of this token."
+   }
+  ],
+  "facts": [
+   {
+    "id": "F4",
+    "label": "Total liquidity in pools",
+    "value": "$1.1K",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Token Data",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/5vGFtznAppKHvfeYxsChh18ZjQWmf5pzQFA3ZSkpump"
+    }
+   },
+   {
+    "id": "F7",
+    "label": "24h price change (largest pool)",
+    "value": "-77.7%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/CtGCZAKSREQxDuURgBhYjZogsbhFDgAVab1RpkcQkzd1"
+    }
+   },
+   {
+    "id": "F6",
+    "label": "Largest pool age",
+    "value": "under 1 hour",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/CtGCZAKSREQxDuURgBhYjZogsbhFDgAVab1RpkcQkzd1"
+    }
+   },
+   {
+    "id": "F25",
+    "label": "Selling $1,000 now returns",
+    "value": "no route",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-5vGFtznAppKHvfeYxsChh18ZjQWmf5pzQFA3ZSkpump"
+    }
+   },
+   {
+    "id": "F23",
+    "label": "Buy then sell quote on Jupiter (not a simulated trade)",
+    "value": "buy route found, no sell route",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-5vGFtznAppKHvfeYxsChh18ZjQWmf5pzQFA3ZSkpump"
+    }
+   },
+   {
+    "id": "F21",
+    "label": "Top holders who got the token in its first 3 blocks",
+    "value": "1 wallet holds 49.9%",
+    "source": {
+     "name": "Solana RPC · block",
+     "url": "https://solscan.io/block/481587197"
+    }
+   }
+  ]
+ },
+ {
+  "mint": "Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU",
+  "name": "LIBRA",
+  "symbol": "LIBRA",
+  "at": "2026-12-14T23:12:21.581Z",
+  "note": "The LIBRA token launched in February 2025 and collapsed within hours of launch. Scanned again today.",
+  "score": 11,
+  "verdict": {
+   "level": "high",
+   "text": "3 serious risks"
+  },
+  "flags": [
+   {
+    "level": "high",
+    "text": "Top 10 holders own 98.8% of supply (some may be team, treasury, pool or exchange wallets)."
+   },
+   {
+    "level": "medium",
+    "text": "2 top holder wallets share a funder and hold 25.4% (funder is a busy wallet, maybe an exchange) (the funder is a busy wallet, possibly an exchange)."
+   },
+   {
+    "level": "high",
+    "text": "Jupiter quotes a buy but finds no route to sell back: selling may be blocked, or the pool is nearly empty."
+   },
+   {
+    "level": "high",
+    "text": "Jupiter finds no route to sell $1,000 of this token."
+   }
+  ],
+  "facts": [
+   {
+    "id": "F5",
+    "label": "Total liquidity in pools",
+    "value": "$20.65M",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Token Data",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU"
+    }
+   },
+   {
+    "id": "F8",
+    "label": "24h price change (largest pool)",
+    "value": "0.0%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/BzzMNvfm7T6zSGFeLXzERmRxfKaNLdo4fSzvsisxcSzz"
+    }
+   },
+   {
+    "id": "F7",
+    "label": "Largest pool age",
+    "value": "668 days",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/BzzMNvfm7T6zSGFeLXzERmRxfKaNLdo4fSzvsisxcSzz"
+    }
+   },
+   {
+    "id": "F28",
+    "label": "Selling $1,000 now returns",
+    "value": "no route",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU"
+    }
+   },
+   {
+    "id": "F26",
+    "label": "Buy then sell quote on Jupiter (not a simulated trade)",
+    "value": "buy route found, no sell route",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU"
+    }
+   },
+   {
+    "id": "F13",
+    "label": "Top 10 holders' share",
+    "value": "98.8%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Token Info",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/Bo9jh3wsmcC2AjakLWzNmKJ3SgtZmXEcSaW7L2FAvUsU/info"
+    }
+   }
+  ]
+ },
+ {
+  "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "name": "Jupiter",
+  "symbol": "JUP",
+  "at": "2026-12-14T23:15:06.296Z",
+  "note": "Reference: an established token, for contrast. Flags can fire on big tokens too (here, holder concentration).",
+  "score": 71,
+  "verdict": {
+   "level": "high",
+   "text": "1 serious risk"
+  },
+  "flags": [
+   {
+    "level": "high",
+    "text": "Top 10 holders own 64.7% of supply (some may be team, treasury, pool or exchange wallets)."
+   }
+  ],
+  "facts": [
+   {
+    "id": "F5",
+    "label": "Total liquidity in pools",
+    "value": "$2.99M",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Token Data",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+    }
+   },
+   {
+    "id": "F8",
+    "label": "24h price change (largest pool)",
+    "value": "-7.3%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg"
+    }
+   },
+   {
+    "id": "F7",
+    "label": "Largest pool age",
+    "value": "1001 days",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Pool",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/pools/C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg"
+    }
+   },
+   {
+    "id": "F29",
+    "label": "Selling $1,000 now returns",
+    "value": "$1.0K (0.0%)",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+    }
+   },
+   {
+    "id": "F27",
+    "label": "Buy then sell quote on Jupiter (not a simulated trade)",
+    "value": "0.05 SOL in, 0.0500 SOL back (-0.1%)",
+    "source": {
+     "name": "Jupiter quote API (buy, then sell back)",
+     "url": "https://jup.ag/swap/SOL-JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+    }
+   },
+   {
+    "id": "F13",
+    "label": "Top 10 holders' share",
+    "value": "64.7%",
+    "source": {
+     "name": "CoinGecko onchain (GeckoTerminal) · Token Info",
+     "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/info"
+    }
+   }
+  ]
+ }
+]
