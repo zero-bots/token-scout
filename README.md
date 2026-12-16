@@ -1,3 +1,5 @@
+<img src="public/logo-512.png" width="96" alt="Token Scout logo">
+
 # Token Scout by ZeroBots
 
 **Is this Solana token safe to touch?** Paste a token mint or a ticker. An agent gathers CoinGecko market and onchain data, reads the token's mint account on Solana, applies fixed risk rules and writes a short memo in which **every number links to the data behind it**.

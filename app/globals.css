@@ -17,7 +17,7 @@ button.link{background:none;color:var(--lime);padding:0;border-radius:0;text-dec
 .top nav{display:flex;gap:8px}
 .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:700 18px var(--f-head)}
 .brand em{font:500 13px var(--f-body);color:var(--mute);font-style:normal}
-.mark{width:22px;height:28px;background:var(--lime);-webkit-mask:url(/mark.svg) center/contain no-repeat;mask:url(/mark.svg) center/contain no-repeat}
+.mark{width:28px;height:28px;flex:none;background:url(/logo.svg) center/contain no-repeat}
 main{max-width:1120px;margin:0 auto;padding:0 16px 48px}
 .hero{text-align:center;padding:56px 0 28px}
 .hero h1{font-size:clamp(30px,5vw,52px);line-height:1.08}
